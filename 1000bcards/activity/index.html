@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>游戏活跃统计 · 1000 亿分之一</title>
+<style>
+  :root{color-scheme:light;--paper:#f8f4eb;--ink:#282137;--line:#ded5c7;--accent:#51427e}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+  main{max-width:38rem;margin:auto;padding:2.5rem 1.25rem}
+  h1{font-size:1.7rem;line-height:1.2}
+  a{color:var(--accent)}
+  section,form{padding:1rem;background:white;border:1px solid var(--line);border-radius:.7rem}
+  form{display:grid;gap:.65rem}
+  input,button{min-height:44px;padding:.4rem .7rem;box-sizing:border-box;font:inherit;border-radius:.4rem}
+  input{width:100%;border:1px solid #766989}
+  button{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:white}
+  button:disabled{opacity:.65;cursor:wait}
+  h2{margin:0;font-size:1rem}
+  output{display:block;font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums}
+  #state{margin:1rem 0;color:#52475e}
+  .actions{display:flex;gap:.6rem}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <a href="/1000bcards/">返回游戏</a>
+  <h1>游戏活跃统计</h1>
+  <p>合计原地址和国内入口。按最近 5 分钟内打开或操作过游戏的会话去重。</p>
+  <form id="login">
+    <label for="key">统计管理员密钥</label>
+    <input id="key" type="password" required autocomplete="off" spellcheck="false">
+    <button id="signIn" type="submit">查看活跃统计</button>
+  </form>
+  <section id="result" hidden aria-labelledby="countLabel">
+    <h2 id="countLabel">最近 5 分钟活跃会话</h2>
+    <output id="active">—</output>
+    <div class="actions">
+      <button type="button" id="refresh">更新</button>
+      <button type="button" id="signOut">退出</button>
+    </div>
+  </section>
+  <p id="state" role="status"></p>
+</main>
+<script>
+const endpoint = 'https://www.bubbleapp.cn/stats/api/getStats';
+const gamePage = 'https://bubbleapp.cn/1000bcards/';
+const windowMs = 5 * 60_000;
+const pageSize = 100;
+const maxPages = 12;
+const date = ms => new Date(ms).toISOString().slice(0, 10);
+const byId = id => document.getElementById(id);
+const form = byId('login');
+const keyInput = byId('key');
+const result = byId('result');
+const status = byId('state');
+const count = byId('active');
+
+let accessKey = '';
+let pending = null;
+
+async function fetchActivity(key, now, signal) {
+  const oldest = now - windowMs;
+  const query = new URLSearchParams({
+    startDate: date(oldest),
+    endDate: date(now + 8 * 60 * 60_000),
+    pagePrefix: gamePage,
+    event: 'cards_presence',
+    pageSize: String(pageSize),
+  });
+  const sessions = new Set();
+  let received = 0;
+  for (let page = 1; page <= maxPages; page++) {
+    query.set('page', String(page));
+    const response = await fetch(endpoint + '?' + query, {
+      headers: {'X-Stats-Key': key},
+      credentials: 'omit',
+      cache: 'no-store',
+      signal,
+    });
+    if (response.status === 401 || response.status === 403) throw new Error('统计管理员密钥无效。');
+    if (!response.ok) throw new Error('暂时无法读取统计，请稍后重试。');
+    const {ok, visits} = await response.json();
+    if (!ok || !Array.isArray(visits?.items)) throw new Error('统计数据格式异常。');
+    received += visits.items.length;
+    for (const item of visits.items) {
+      const timestamp = new Date(item.timestamp).getTime();
+      if (item.event === 'cards_presence' && item.page === gamePage &&
+          timestamp >= oldest && timestamp <= now && /^cards-[0-9a-f]{32}$/.test(item.openid)) {
+        sessions.add(item.openid);
+      }
+    }
+    if (!visits.items.length || received >= Number(visits.total)) {
+      return {count: sessions.size, partial: false};
+    }
+  }
+  return {count: sessions.size, partial: true};
+}
+
+async function refresh() {
+  if (!accessKey || pending) return;
+  const request = new AbortController();
+  pending = request;
+  byId('signIn').disabled = true;
+  byId('refresh').disabled = true;
+  status.textContent = '正在读取统计…';
+  try {
+    const now = Date.now();
+    const {count: total, partial} = await fetchActivity(accessKey, now, request.signal);
+    if (pending !== request) return;
+    count.textContent = (partial ? '至少 ' : '') + total;
+    form.hidden = true;
+    result.hidden = false;
+    status.textContent = '更新于 ' + new Date(now).toLocaleTimeString('zh-CN', {timeZone: 'Asia/Shanghai'}) +
+      '（北京时间）' + (partial ? '。本次只读取了部分记录。' : '。');
+  } catch (error) {
+    if (pending !== request) return;
+    count.textContent = '—';
+    status.textContent = error instanceof TypeError ? '无法连接统计服务。' : error.message;
+    if (result.hidden) accessKey = '';
+  } finally {
+    if (pending === request) {
+      pending = null;
+      byId('signIn').disabled = false;
+      byId('refresh').disabled = false;
+    }
+  }
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  accessKey = keyInput.value.trim();
+  keyInput.value = '';
+  if (accessKey) refresh();
+});
+byId('refresh').addEventListener('click', refresh);
+byId('signOut').addEventListener('click', () => {
+  pending?.abort();
+  pending = null;
+  accessKey = '';
+  count.textContent = '—';
+  status.textContent = '';
+  result.hidden = true;
+  form.hidden = false;
+  byId('signIn').disabled = false;
+  byId('refresh').disabled = false;
+  keyInput.focus();
+});
+setInterval(() => {
+  if (!document.hidden && !result.hidden) refresh();
+}, 60_000);
+</script>
+</body>
+</html>

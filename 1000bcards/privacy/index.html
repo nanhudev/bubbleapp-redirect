@@ -38,6 +38,10 @@
     <h2 id="hostingTitle">托管与分享</h2>
     <p id="hosting">托管服务可能处理 IP 地址和请求标头，用于传送网页和保障服务安全。你主动分享时，卡牌图片或代码会交给你选择的分享工具或剪贴板。</p>
   </section>
+  <section aria-labelledby="activityTitle">
+    <h2 id="activityTitle">活跃统计</h2>
+    <p id="activityCopy">打开或操作游戏时，页面会向 BubbleApp 的腾讯云统计服务发送随机会话编号、事件时间和固定游戏路径，用来估算最近 5 分钟的活跃会话。统计代码不读取等级、卡牌、账号或设备指纹。</p>
+  </section>
   <section aria-labelledby="rightsTitle">
     <h2 id="rightsTitle">侵权反馈与下架处理</h2>
     <p id="rights">如果你是权利人或其授权代表，认为本页或游戏内容侵犯你的权利，请提交受影响的页面链接、具体内容和权属依据。维护者会核查，并视情况移除相关内容或停止访问。反馈渠道为公开工单，请先简述问题，敏感证明材料请勿公开发布。</p>
@@ -260,9 +264,30 @@ const languages = {
   ]]
 };
 
+const activityCopy = {
+  "en": ["Activity measurement", "Opening or using the game sends a random session code, event time and fixed game path to BubbleApp’s Tencent Cloud analytics service to estimate active sessions in the last five minutes. The analytics code does not read levels, cards, accounts or device fingerprints."],
+  "zh-Hant": ["活躍統計", "開啟或操作遊戲時，頁面會向 BubbleApp 的騰訊雲統計服務傳送隨機工作階段編號、事件時間和固定遊戲路徑，用來估算最近 5 分鐘的活躍工作階段。統計程式不讀取等級、卡牌、帳號或裝置指紋。"],
+  "ja": ["アクティブ状況の計測", "ゲームを開いたり操作したりすると、ランダムなセッション番号、時刻、固定のゲームパスを BubbleApp の Tencent Cloud 統計サービスに送り、直近5分のアクティブなセッション数を推定します。計測コードはレベル、カード、アカウント、端末フィンガープリントを読み取りません。"],
+  "ko": ["활성 세션 통계", "게임을 열거나 조작하면 임의의 세션 번호, 이벤트 시간, 고정 게임 경로를 BubbleApp의 Tencent Cloud 통계 서비스로 보내 최근 5분간의 활성 세션 수를 추정합니다. 통계 코드는 레벨, 카드, 계정 또는 기기 지문을 읽지 않습니다."],
+  "es": ["Estadísticas de actividad", "Al abrir o usar el juego se envían un identificador aleatorio de sesión, la hora del evento y la ruta fija del juego al servicio de estadísticas de BubbleApp en Tencent Cloud. Con ello se estiman las sesiones activas de los últimos cinco minutos. El código de estadísticas no lee niveles, cartas, cuentas ni huellas del dispositivo."],
+  "pt": ["Estatísticas de atividade", "Ao abrir ou usar o jogo, um código aleatório de sessão, o horário do evento e o caminho fixo do jogo são enviados ao serviço de estatísticas da BubbleApp na Tencent Cloud para estimar as sessões ativas nos últimos cinco minutos. O código não lê níveis, cartas, contas ou impressões digitais do dispositivo."],
+  "fr": ["Mesure de l’activité", "Ouvrir ou utiliser le jeu envoie un identifiant de session aléatoire, l’heure de l’événement et le chemin fixe du jeu au service de statistiques de BubbleApp hébergé chez Tencent Cloud. Cela permet d’estimer les sessions actives au cours des cinq dernières minutes. Le code de mesure ne lit ni les niveaux, ni les cartes, ni les comptes, ni les empreintes d’appareil."],
+  "de": ["Aktivitätsstatistik", "Beim Öffnen oder Spielen sendet die Seite eine zufällige Sitzungskennung, die Ereigniszeit und den festen Spielpfad an den Statistikdienst von BubbleApp in Tencent Cloud. Damit werden aktive Sitzungen der letzten fünf Minuten geschätzt. Der Statistikcode liest keine Level, Karten, Konten oder Gerätefingerabdrücke."],
+  "it": ["Statistiche di attività", "Quando apri o usi il gioco, la pagina invia un codice di sessione casuale, l’ora dell’evento e il percorso fisso del gioco al servizio di statistiche di BubbleApp su Tencent Cloud. Questi dati stimano le sessioni attive negli ultimi cinque minuti. Il codice non legge livelli, carte, account o impronte digitali del dispositivo."],
+  "ru": ["Статистика активности", "При открытии или использовании игры случайный код сеанса, время события и постоянный путь игры передаются сервису статистики BubbleApp в Tencent Cloud. Эти данные позволяют оценить число активных сеансов за последние пять минут. Код статистики не считывает уровни, карты, аккаунты или отпечатки устройств."],
+  "ar": ["إحصاءات النشاط", "عند فتح اللعبة أو استخدامها، ترسل الصفحة رمز جلسة عشوائيًا ووقت الحدث ومسار اللعبة الثابت إلى خدمة إحصاءات BubbleApp في Tencent Cloud لتقدير الجلسات النشطة في آخر خمس دقائق. لا يقرأ رمز الإحصاءات المستويات أو البطاقات أو الحسابات أو بصمات الأجهزة."],
+  "hi": ["सक्रियता के आँकड़े", "गेम खोलने या इस्तेमाल करने पर पेज एक यादृच्छिक सत्र कोड, घटना का समय और गेम का स्थिर पथ Tencent Cloud पर BubbleApp की आँकड़ा सेवा को भेजता है। इससे पिछले पाँच मिनट के सक्रिय सत्रों का अनुमान लगाया जाता है। यह कोड स्तर, कार्ड, खाते या डिवाइस फ़िंगरप्रिंट नहीं पढ़ता।"],
+  "id": ["Statistik aktivitas", "Saat gim dibuka atau digunakan, halaman mengirim kode sesi acak, waktu kejadian, dan jalur gim tetap ke layanan statistik BubbleApp di Tencent Cloud untuk memperkirakan sesi aktif dalam lima menit terakhir. Kode statistik tidak membaca level, kartu, akun, atau sidik perangkat."],
+  "tr": ["Etkinlik istatistikleri", "Oyunu açınca veya kullanınca rastgele oturum kodu, olay zamanı ve sabit oyun yolu, son beş dakikadaki etkin oturumları tahmin etmek için BubbleApp’in Tencent Cloud istatistik hizmetine gönderilir. İstatistik kodu seviye, kart, hesap veya cihaz parmak izi okumaz."],
+  "vi": ["Thống kê hoạt động", "Khi mở hoặc sử dụng trò chơi, trang gửi mã phiên ngẫu nhiên, thời gian sự kiện và đường dẫn trò chơi cố định đến dịch vụ thống kê BubbleApp trên Tencent Cloud để ước tính số phiên hoạt động trong năm phút qua. Mã thống kê không đọc cấp độ, thẻ, tài khoản hoặc dấu vân tay thiết bị."],
+  "th": ["สถิติการใช้งาน", "เมื่อเปิดหรือใช้งานเกม หน้าเว็บจะส่งรหัสเซสชันแบบสุ่ม เวลาเหตุการณ์ และเส้นทางเกมแบบคงที่ไปยังบริการสถิติของ BubbleApp บน Tencent Cloud เพื่อประมาณจำนวนเซสชันที่ใช้งานในช่วงห้านาทีล่าสุด โค้ดสถิติไม่อ่านระดับ การ์ด บัญชี หรือลายนิ้วมืออุปกรณ์"],
+};
+
 const titleSuffix = ' · 1 in 100 Billion';
 const storageKey = 'archive-lang';
 const selector = document.getElementById('language');
+const activityIds = ['activityTitle', 'activityCopy'];
+activityCopy.zh = activityIds.map(id => document.getElementById(id).textContent);
 const chinese = fields.map(id => document.getElementById(id).textContent);
 languages.zh = ['简体中文', chinese];
 
@@ -288,6 +313,9 @@ function showLocale(code) {
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   fields.forEach((id, i) => {
     document.getElementById(id).textContent = copy[i];
+  });
+  activityIds.forEach((id, i) => {
+    document.getElementById(id).textContent = activityCopy[code][i];
   });
   document.title = copy[2] + titleSuffix;
   selector.value = code;
