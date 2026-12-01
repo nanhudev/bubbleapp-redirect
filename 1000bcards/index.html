@@ -779,7 +779,6 @@ input.gift-input{height:46px;text-transform:none}
 .entry-icon svg{width:22px;height:22px;filter:none;display:block}
 .entry:active{opacity:.6}.entry:active .entry-icon{transform:none}
 .entry:focus-visible{outline:2px solid #e6c27a;outline-offset:-4px;border-radius:16px}
-body.fresh .home-entries,body.fresh .tray-wrap,body.fresh .counter,body.fresh .tools{visibility:hidden}
 .tray-wrap{margin:0 0 2px}
 .tray-shell{width:fit-content;max-width:min(100%,420px);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#e0d8c8,#efe9de 60%);box-shadow:inset 0 4px 8px -3px #6b5a4480,inset 0 0 0 1px #d4c8b2,0 1px 0 #fff}
 .tray-shell:before{display:none}
@@ -844,7 +843,6 @@ body.fresh .home-entries,body.fresh .tray-wrap,body.fresh .counter,body.fresh .t
 .goal-strip.ready .goal-bar{background:#3a220626}.goal-strip.ready .goal-bar i{background:#3a2206}
 .goal-strip.ready .goal-num{color:#3a2206;font-size:12px;font-weight:750;letter-spacing:.14em}
 @keyframes goal-pulse{50%{box-shadow:inset 0 1px 0 #fff8,0 0 0 4px #f0b83c40,0 8px 14px -10px #a86c0d}}
-body.fresh .goal-strip{visibility:hidden}
 .trophy-banner{position:fixed;z-index:60;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-140%);display:flex;align-items:center;gap:10px;min-width:210px;max-width:calc(100vw - 32px);padding:8px 20px 8px 10px;border:0;border-radius:26px;background:linear-gradient(180deg,#3a3052,#1c1630);box-shadow:inset 0 0 0 1px #e6c27a80,inset 0 1px 0 #ffffff33,0 16px 30px -12px #1c1630cc;color:#f3ead6;opacity:0;transition:transform .42s var(--ease),opacity .3s;overflow:hidden}
 .trophy-banner[hidden]{display:none}
 .trophy-banner.in{transform:translate(-50%,0);opacity:1}
@@ -915,7 +913,6 @@ body:not([data-screen="home"]) .goal-strip{display:none}
 .level-row.up .level-bar{animation:bar-flash .7s ease-out}
 @keyframes level-up{0%{transform:scale(1)}30%{transform:scale(1.7);color:#c9963c}100%{transform:none}}
 @keyframes bar-flash{0%{filter:brightness(2.4) drop-shadow(0 0 10px #f0c860)}100%{filter:none}}
-body.fresh .level-row{visibility:hidden}
 .charge-fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:40;pointer-events:none}
 .charge-fx[hidden]{display:none}
 .dialog-body .odds-sub{margin:-6px 0 12px;font-size:12px;color:#7a7080}
@@ -1070,7 +1067,6 @@ body.chest-collecting::after{content:"";position:fixed;inset:0;z-index:214748364
 /* language */
 .topbar{position:relative}
 
-body.fresh .lang-button,body.fresh .about-button{visibility:visible}
 .lang-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lang-item{height:44px;border:0;border-radius:12px;font-size:14px;font-weight:650;color:var(--ink);background:#221b250a;box-shadow:inset 0 0 0 1px #221b2514}
 .lang-item.on{color:#3a2206;background:linear-gradient(180deg,#ffe9a6,#f0b83c);box-shadow:none}
@@ -1230,7 +1226,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 
 <style id="local-batch-style">
 .local-batch-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px auto;position:relative;z-index:2}
-.local-batch-tools button{min-height:36px;padding:5px 14px;border:1px solid #b89b60;border-radius:20px;background:#282039;color:#f5e1a4;font:inherit;font-weight:700;cursor:pointer}
+.local-batch-tools button{min-height:44px;padding:5px 14px;border:1px solid #b89b60;border-radius:20px;background:#282039;color:#f5e1a4;font:inherit;font-weight:700;cursor:pointer}
 .local-batch-tools button:disabled{opacity:.45;cursor:default}
 .local-batch-tools [role=status]{width:100%;text-align:center;font-size:.85rem}
 .local-batch-tools [role=status]:empty{display:none}
@@ -9502,7 +9498,7 @@ function load(){
         pending=null;
       }
     }
-    return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
+    return {keys,favorites,wishHistory,cardWishes,pending,levelRestored:raw.levelRestored===true,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
   }catch{
     storageIssue=true;
     return fresh;
@@ -9511,9 +9507,21 @@ function load(){
 let save=load();
 const isNamesakeCard=key=>Object.hasOwn(save.nameOverrides,key);
 const loadCollectedPerson=key=>{const person=applyWish(loadPerson(key),save.cardWishes[key]),name=save.nameOverrides?.[key];return name?{...person,name}:person;};
+function hasRestoredLevel(snapshot){
+  try{return JSON.parse(snapshot)?.levelRestored===true;}
+  catch{return false;}
+}
 function storeSave(){
-  try{const serialized=JSON.stringify(save);localStorage.setItem(STORE,serialized);lastSavedSnapshot=serialized;storageIssue=false;}
-  catch{storageIssue=true;}
+  try{
+    if(!save.levelRestored&&hasRestoredLevel(localStorage.getItem(STORE))){
+      storageIssue=true;
+      return;
+    }
+    const serialized=JSON.stringify(save);
+    localStorage.setItem(STORE,serialized);
+    lastSavedSnapshot=serialized;
+    storageIssue=false;
+  }catch{storageIssue=true;}
 }
 const LEVEL_START=[40000,10000,400,20,1],LEVEL_FULL=BASE_CARD_WEIGHTS.slice(),LEVEL_REFERENCE=100,LEVEL_CELLS=10,LEVEL_CHARGE=[1,2,5,10,50];
 function originalLevelWeights(lv){
@@ -11882,13 +11890,10 @@ function updateSound(){
   button.innerHTML=icon(save.sound?'sound':'mute');
   button.setAttribute('aria-label',label);button.title=label;
 }
-let freshTimer=0;
 function counters(){
   const count=`已开启 <strong>${number(save.draws)}</strong> 包`;
   const suffix=storageIssue?' · 当前浏览器未能保存进度':'';
   byId('homeCount').innerHTML=count+suffix;
-  {const fresh=save.level.lv<=1&&!save.draws&&!save.keys.length,body=document.body.classList; // a new player's home fills in two seconds after the first pack opens
-    if(fresh)body.add('fresh');else if(body.contains('fresh')&&!freshTimer)freshTimer=setTimeout(()=>body.remove('fresh'),2000);}
 }
 function updateFavoriteButton(button,active){
   const label=active?'取消收藏':'收藏档案';
@@ -12534,6 +12539,7 @@ function settlePendingPack(){
   storeSave();counters();
   return people;
 }
+let restoreUsedInAnotherTab=false;
 function batchText(zh,en){return document.documentElement.lang.toLowerCase().startsWith('zh')?zh:en;}
 function updateBatchButton(){
   const button=byId('baseBatchButton'),count=save.packs['base:1']??0;
@@ -12542,7 +12548,10 @@ function updateBatchButton(){
   button.title=save.currentPack!=='base:1'
     ?batchText('请先选中基础包','Select Basic Pack first')
     :count<10?batchText('至少需要 10 个基础包','Requires 10 Basic Packs'):'';
-  byId('restoreLevelButton').textContent=batchText('同步等级','Restore level');
+  const restore=byId('restoreLevelButton');
+  const used=save.levelRestored||restoreUsedInAnotherTab;
+  restore.disabled=used;
+  restore.textContent=used?batchText('等级已同步','Level restored'):batchText('同步等级','Restore level');
 }
 function openBaseBatch(){
   if(screen!=='home'||opening||swapping||grip||progress>0||dialog.open||!levelDialog.hidden||chestBusy)return;
@@ -12575,9 +12584,9 @@ function openBaseBatch(){
     `十连中断，已结算 ${people.length} 包`,`Batch interrupted after ${people.length} packs`);
 }
 function restoreLevelDialog(){
-  if(screen!=='home'||opening||swapping||grip||chestBusy||dialog.open||!levelDialog.hidden)return;
+  if(save.levelRestored||restoreUsedInAnotherTab||screen!=='home'||opening||swapping||grip||chestBusy||dialog.open||!levelDialog.hidden)return;
   openDialog(batchText('同步等级','Restore level'),`
-    <p>${batchText('输入你在原版的等级。每提升一级，按原版宝箱概率补 1 包到库存。','Enter your level from the original game. Each added level grants one pack using the original chest odds.')}</p>
+    <p>${batchText('每个存档只能同步一次。每提升一级，按原版宝箱概率补 1 包到库存。','You can restore a level once per save. Each added level grants one pack using the original chest odds.')}</p>
     <form id="restoreLevelForm" class="restore-level-form">
       <label for="restoreLevelInput">${batchText('原版等级','Original level')}</label>
       <input id="restoreLevelInput" type="number" inputmode="numeric" min="${save.level.lv+1}" max="100000" step="1" required>
@@ -12585,8 +12594,10 @@ function restoreLevelDialog(){
       <button type="submit" class="claim">${batchText('确认同步','Restore level')}</button>
     </form>`);
   const input=byId('restoreLevelInput');
-  byId('restoreLevelForm').addEventListener('submit',event=>{
+  const form=byId('restoreLevelForm'),submit=form.querySelector('button[type=submit]');
+  form.addEventListener('submit',async event=>{
     event.preventDefault();
+    if(submit.disabled)return;
     const target=input.valueAsNumber;
     const count=target-save.level.lv;
     const status=byId('restoreLevelError');
@@ -12594,14 +12605,19 @@ function restoreLevelDialog(){
       status.textContent=batchText('请输入高于当前等级且不超过 100,000 的整数。','Enter a whole number above your current level, up to 100,000.');
       return;
     }
-    const keyExists=()=>localStorage.getItem(STORE);
-    let next;
-    try{
-      if(keyExists()!==lastSavedSnapshot){
+    const applyRestore=()=>{
+      const current=localStorage.getItem(STORE);
+      if(save.levelRestored||hasRestoredLevel(current)){
+        restoreUsedInAnotherTab=!save.levelRestored;
+        updateBatchButton();
+        status.textContent=batchText('这个存档已经同步过等级。','This save already had its level restored.');
+        return;
+      }
+      if(current!==lastSavedSnapshot){
         status.textContent=batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh and try again.');
         return;
       }
-      next={...save,level:{...save.level,lv:target},packs:{...save.packs}};
+      const next={...save,levelRestored:true,level:{...save.level,lv:target},packs:{...save.packs}};
       for(let i=0;i<count;i++){
         const key=chestPack();
         next.packs[key]=(next.packs[key]??0)+1;
@@ -12613,20 +12629,29 @@ function restoreLevelDialog(){
         next.trophy={...save.trophy,seen:{...save.trophy.seen,level:reached}};
       }
       const serialized=JSON.stringify(next);
+      if(localStorage.getItem(STORE)!==current){
+        status.textContent=batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh and try again.');
+        return;
+      }
       localStorage.setItem(STORE,serialized);
       lastSavedSnapshot=serialized;
+      save=next;
+      storageIssue=false;
+      applyLevel();
+      dialog.close();
+      shownFromSave();renderLevel();syncCurrentPack();counters();updateMarketDot();
+      byId('batchStatus').textContent=batchText(`已同步到 ${target} 级，补发 ${count} 包。`,`Restored level ${target} and added ${count} packs.`);
+    };
+    submit.disabled=true;
+    try{
+      if(navigator.locks)await navigator.locks.request(STORE+':restore-level',applyRestore);
+      else applyRestore();
     }catch(error){
-      console.warn('Could not persist restored level',error);
-      status.textContent=batchText('存档写入失败，等级和库存没有改动。','The save could not be written. Level and packs are unchanged.');
-      return;
+      console.warn('Could not restore level',error);
+      status.textContent=batchText('未能完成同步，请刷新确认存档后再试。','Could not finish restoring the level. Refresh to check your save before trying again.');
+    }finally{
+      submit.disabled=false;
     }
-    save=next;
-    storageIssue=false;
-    applyLevel();
-    dialog.close();
-    document.body.classList.remove('fresh');
-    shownFromSave();renderLevel();syncCurrentPack();counters();updateMarketDot();
-    byId('batchStatus').textContent=batchText(`已同步到 ${target} 级，补发 ${count} 包。`,`Restored level ${target} and added ${count} packs.`);
   });
   input.focus();
 }
@@ -13431,13 +13456,14 @@ let fastTrophyItems=[],fastTrophyRunning=false,trophyUpgradePending=false,trophy
 const cellTimers=new Map();
 function clearTint(cell){clearTimeout(cellTimers.get(cell));cellTimers.delete(cell);cell.style.background='';cell.classList.remove('tint','ur');}
 const paintCell=(cell,tier)=>{cell.classList.toggle('ur',tier===4);cell.style.background=tier===4?'':EXP_FILL[tier];}; // rainbow cells take the UR look from the stylesheet
-// the market opens at level 2 and gifts at level 3
+// The market is always available. Gifts still open at level 3.
 function renderDock(){
-  let changed=!renderDock.ready;
-  const shown=[['marketButton',2],['giftButton',3]].map(([id,need])=>{const el=byId(id),open=levelShown.lv>=need;if(el.hidden===open){changed=true;if(open&&renderDock.ready)el.classList.add('unlock');el.hidden=!open;}return open;});
-  if(changed){document.querySelector('.home-entries').style.gridTemplateColumns=`repeat(${3+Number(shown[0])},1fr)`;renderDock.ready=true;
-    if(typeof fitDock==='function')requestAnimationFrame(fitDock);}
-
+  const gift=byId('giftButton'),open=levelShown.lv>=3;
+  if(gift.hidden===open){
+    if(open&&renderDock.ready)gift.classList.add('unlock');
+    gift.hidden=!open;
+  }
+  renderDock.ready=true;
 }
 function renderLevel(){
   renderDock();renderChest();
@@ -14133,6 +14159,12 @@ window.requestIdleCallback?.(prepareCardBackArt);
 byId('baseBatchButton').addEventListener('click',openBaseBatch);
 byId('restoreLevelButton').addEventListener('click',restoreLevelDialog);
 document.addEventListener('langchange',updateBatchButton);
+window.addEventListener('storage',event=>{
+  if(event.storageArea===localStorage&&event.key===STORE&&hasRestoredLevel(event.newValue)){
+    restoreUsedInAnotherTab=!save.levelRestored;
+    updateBatchButton();
+  }
+});
 updateBatchButton();
 
 })();
