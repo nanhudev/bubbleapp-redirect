@@ -1234,6 +1234,9 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 .local-batch-tools button:disabled{opacity:.45;cursor:default}
 .local-batch-tools [role=status]{width:100%;text-align:center;font-size:.85rem}
 .local-batch-tools [role=status]:empty{display:none}
+.restore-level-form{display:grid;gap:10px}
+.restore-level-form input{box-sizing:border-box;width:100%;min-height:42px;padding:8px 12px;font:inherit}
+.restore-level-error:empty{display:none}
 </style>
 </head>
 <body>
@@ -1298,6 +1301,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 
     <div class="local-batch-tools">
       <button type="button" id="baseBatchButton" disabled>基础包十连</button>
+      <button type="button" id="restoreLevelButton">同步等级</button>
       <span role="status" id="batchStatus"></span>
     </div>
   </section>
@@ -9431,7 +9435,7 @@ function advanceDrama(state,person,queue){
 }
 
 const STORE='human-archive-pixel-2';
-let storageIssue=false;
+let storageIssue=false,lastSavedSnapshot;
 function validKey(key){
   if(typeof key!=='string'||!/^\d{1,12}:\d{1,4}$/.test(key))return false;
   const [id,age]=key.split(':').map(Number);
@@ -9458,7 +9462,8 @@ function readUrPity(value,keys,gifted){
 function load(){
   const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
   try{
-    const raw=JSON.parse(localStorage.getItem(STORE));
+    lastSavedSnapshot=localStorage.getItem(STORE);
+    const raw=JSON.parse(lastSavedSnapshot);
     if(!raw)return fresh;
     const keys=Array.isArray(raw.keys)?[...new Set(raw.keys.filter(validKey))]:[];
     const present=new Set(keys);
@@ -9507,7 +9512,7 @@ let save=load();
 const isNamesakeCard=key=>Object.hasOwn(save.nameOverrides,key);
 const loadCollectedPerson=key=>{const person=applyWish(loadPerson(key),save.cardWishes[key]),name=save.nameOverrides?.[key];return name?{...person,name}:person;};
 function storeSave(){
-  try{localStorage.setItem(STORE,JSON.stringify(save));storageIssue=false;}
+  try{const serialized=JSON.stringify(save);localStorage.setItem(STORE,serialized);lastSavedSnapshot=serialized;storageIssue=false;}
   catch{storageIssue=true;}
 }
 const LEVEL_START=[40000,10000,400,20,1],LEVEL_FULL=BASE_CARD_WEIGHTS.slice(),LEVEL_REFERENCE=100,LEVEL_CELLS=10,LEVEL_CHARGE=[1,2,5,10,50];
@@ -11882,7 +11887,7 @@ function counters(){
   const count=`已开启 <strong>${number(save.draws)}</strong> 包`;
   const suffix=storageIssue?' · 当前浏览器未能保存进度':'';
   byId('homeCount').innerHTML=count+suffix;
-  {const fresh=!save.draws&&!save.keys.length,body=document.body.classList; // a new player's home fills in two seconds after the first pack opens
+  {const fresh=save.level.lv<=1&&!save.draws&&!save.keys.length,body=document.body.classList; // a new player's home fills in two seconds after the first pack opens
     if(fresh)body.add('fresh');else if(body.contains('fresh')&&!freshTimer)freshTimer=setTimeout(()=>body.remove('fresh'),2000);}
 }
 function updateFavoriteButton(button,active){
@@ -12537,6 +12542,7 @@ function updateBatchButton(){
   button.title=save.currentPack!=='base:1'
     ?batchText('请先选中基础包','Select Basic Pack first')
     :count<10?batchText('至少需要 10 个基础包','Requires 10 Basic Packs'):'';
+  byId('restoreLevelButton').textContent=batchText('同步等级','Restore level');
 }
 function openBaseBatch(){
   if(screen!=='home'||opening||swapping||grip||progress>0||dialog.open||!levelDialog.hidden||chestBusy)return;
@@ -12567,6 +12573,62 @@ function openBaseBatch(){
   }
   if(people.length<10)byId('batchStatus').textContent=batchText(
     `十连中断，已结算 ${people.length} 包`,`Batch interrupted after ${people.length} packs`);
+}
+function restoreLevelDialog(){
+  if(screen!=='home'||opening||swapping||grip||chestBusy||dialog.open||!levelDialog.hidden)return;
+  openDialog(batchText('同步等级','Restore level'),`
+    <p>${batchText('输入你在原版的等级。每提升一级，按原版宝箱概率补 1 包到库存。','Enter your level from the original game. Each added level grants one pack using the original chest odds.')}</p>
+    <form id="restoreLevelForm" class="restore-level-form">
+      <label for="restoreLevelInput">${batchText('原版等级','Original level')}</label>
+      <input id="restoreLevelInput" type="number" inputmode="numeric" min="${save.level.lv+1}" max="100000" step="1" required>
+      <p class="restore-level-error" id="restoreLevelError" role="status"></p>
+      <button type="submit" class="claim">${batchText('确认同步','Restore level')}</button>
+    </form>`);
+  const input=byId('restoreLevelInput');
+  byId('restoreLevelForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const target=input.valueAsNumber;
+    const count=target-save.level.lv;
+    const status=byId('restoreLevelError');
+    if(!Number.isSafeInteger(target)||count<1||target>100000){
+      status.textContent=batchText('请输入高于当前等级且不超过 100,000 的整数。','Enter a whole number above your current level, up to 100,000.');
+      return;
+    }
+    const keyExists=()=>localStorage.getItem(STORE);
+    let next;
+    try{
+      if(keyExists()!==lastSavedSnapshot){
+        status.textContent=batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh and try again.');
+        return;
+      }
+      next={...save,level:{...save.level,lv:target},packs:{...save.packs}};
+      for(let i=0;i<count;i++){
+        const key=chestPack();
+        next.packs[key]=(next.packs[key]??0)+1;
+      }
+      const levelTrack=TROPHY_TRACKS.find(track=>track.id==='level');
+      const reached=levelTrack?.steps.filter(([level])=>level<=target).length??0;
+      const alreadySeen=save.trophy.seen.level??0;
+      if(reached>alreadySeen){
+        next.trophy={...save.trophy,seen:{...save.trophy.seen,level:reached}};
+      }
+      const serialized=JSON.stringify(next);
+      localStorage.setItem(STORE,serialized);
+      lastSavedSnapshot=serialized;
+    }catch(error){
+      console.warn('Could not persist restored level',error);
+      status.textContent=batchText('存档写入失败，等级和库存没有改动。','The save could not be written. Level and packs are unchanged.');
+      return;
+    }
+    save=next;
+    storageIssue=false;
+    applyLevel();
+    dialog.close();
+    document.body.classList.remove('fresh');
+    shownFromSave();renderLevel();syncCurrentPack();counters();updateMarketDot();
+    byId('batchStatus').textContent=batchText(`已同步到 ${target} 级，补发 ${count} 包。`,`Restored level ${target} and added ${count} packs.`);
+  });
+  input.focus();
 }
 function finishPack(){
   if(opening||progress<1||!pending||!hasPack())return;
@@ -14010,8 +14072,8 @@ document.addEventListener('langchange',paintLangButton);
 document.addEventListener('langchange',paintAboutButton);
 function showAbout(){
   openDialog('关于',`<nav class="about-links">
-    <a class="about-nav" href="/privacy" target="_blank" rel="noopener"><span class="about-nav-icon">${icon('shield')}</span><span>隐私政策</span><span class="about-chevron" aria-hidden="true">›</span></a>
-    <a class="about-nav" href="/contact" target="_blank" rel="noopener"><span class="about-nav-icon">${icon('mail')}</span><span>联系</span><span class="about-chevron" aria-hidden="true">›</span></a>
+    <a class="about-nav" href="./privacy/" target="_blank" rel="noopener"><span class="about-nav-icon">${icon('shield')}</span><span>隐私政策</span><span class="about-chevron" aria-hidden="true">›</span></a>
+    <a class="about-nav" href="https://100bcards.com/contact" target="_blank" rel="noopener"><span class="about-nav-icon">${icon('mail')}</span><span>联系</span><span class="about-chevron" aria-hidden="true">›</span></a>
   </nav>`);
 }
 byId('aboutButton').addEventListener('click',()=>{
@@ -14069,6 +14131,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
 
 byId('baseBatchButton').addEventListener('click',openBaseBatch);
+byId('restoreLevelButton').addEventListener('click',restoreLevelDialog);
 document.addEventListener('langchange',updateBatchButton);
 updateBatchButton();
 
