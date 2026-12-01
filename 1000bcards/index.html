@@ -1087,6 +1087,7 @@ body.chest-collecting::after{content:"";position:fixed;inset:0;z-index:214748364
 }
 
 .home-foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 0 max(18px,env(safe-area-inset-bottom))}
+.save-notice{margin:4px 8px 0;text-align:center;font-size:.85rem;overflow-wrap:anywhere}
 .home-foot .counter{grid-column:2;grid-row:1;margin:0;padding:0;line-height:26px;font-size:12px;white-space:nowrap}
 .home-foot .foot-left{grid-column:1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;gap:8px}
 .lang-button{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 7px;border:0;border-radius:99px;font:inherit;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted,#7a7066);background:transparent;box-shadow:inset 0 0 0 1px #221b2524;cursor:pointer}
@@ -1347,6 +1348,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
       <button type="button" class="entry" id="trophyButton"><span class="entry-icon" data-entry="trophy"></span><span>奖杯</span></button>
       <button type="button" class="entry" id="marketButton"><span class="entry-icon" data-entry="market"></span><span>市场</span></button>
     </nav>
+    <p class="save-notice" id="saveNotice" role="status" hidden></p>
     <div class="home-foot"><div class="foot-left"><button type="button" class="about-button" id="aboutButton" aria-label="About"></button><button type="button" class="lang-button" id="langButton" aria-label="语言"></button></div><p class="counter" id="homeCount"></p><button type="button" class="lang-button gift-button" id="giftButton" aria-label="礼物"><span class="gift-color-icon" data-entry="gift"></span><span>礼物</span></button></div>
   </footer>
 </div>
@@ -9445,7 +9447,7 @@ function advanceDrama(state,person,queue){
 }
 
 const STORE='human-archive-pixel-2';
-let storageIssue=false,lastSavedSnapshot;
+let storageIssue=false,saveChangedElsewhere=false,lastSavedSnapshot;
 function validKey(key){
   if(typeof key!=='string'||!/^\d{1,12}:\d{1,4}$/.test(key))return false;
   const [id,age]=key.split(':').map(Number);
@@ -9525,13 +9527,21 @@ function hasRestoredLevel(snapshot){
   try{return JSON.parse(snapshot)?.levelRestored===true;}
   catch{return false;}
 }
+function saveVersionChanged(current){
+  if(current!==lastSavedSnapshot)saveChangedElsewhere=true;
+  return saveChangedElsewhere;
+}
+function canWriteCurrentSave(){
+  try{
+    if(!saveVersionChanged(localStorage.getItem(STORE)))return true;
+  }catch{storageIssue=true;}
+  counters();
+  return false;
+}
 function storeSave(){
   try{
-    if(!save.levelRestored&&hasRestoredLevel(localStorage.getItem(STORE))){
-      storageIssue=true;
-      return;
-    }
     const serialized=JSON.stringify(save);
+    if(!canWriteCurrentSave())return;
     localStorage.setItem(STORE,serialized);
     lastSavedSnapshot=serialized;
     storageIssue=false;
@@ -11906,8 +11916,12 @@ function updateSound(){
 }
 function counters(){
   const count=`已开启 <strong>${number(save.draws)}</strong> 包`;
-  const suffix=storageIssue?' · 当前浏览器未能保存进度':'';
-  byId('homeCount').innerHTML=count+suffix;
+  byId('homeCount').innerHTML=count;
+  const notice=byId('saveNotice');
+  const text=saveChangedElsewhere?batchText('存档已在另一个窗口更新。刷新本页可继续。','Your save changed in another window. Reload this page to continue.'):
+    storageIssue?batchText('当前浏览器未能保存进度。','The browser could not save your progress.'):'';
+  if(notice.textContent!==text)notice.textContent=text;
+  notice.hidden=!text;
 }
 function updateFavoriteButton(button,active){
   const label=active?'取消收藏':'收藏档案';
@@ -12399,7 +12413,7 @@ function dismissGuide(){
 }
 function beginGrip(event){
   if(opening||swapping||dialog.open||screen!=='home'||grip||event.button!==0||!event.isPrimary)return;
-  if(!hasPack())return; // nothing left to open
+  if(!hasPack()||!canWriteCurrentSave())return;
   if(chestBusy&&shownCount(save.currentPack)<1)cancelChestFlights();
   if(needsPastName()){clickBlocked=true;return;}
   cancelTearFrame();
@@ -12471,7 +12485,7 @@ function endGrip(event){
 }
 function autoTear(event){
   if(opening||swapping||grip||dialog.open||screen!=='home'||(event.detail>0&&clickBlocked))return;
-  if(!hasPack())return;
+  if(!hasPack()||!canWriteCurrentSave())return;
   if(needsPastName())return;
   dismissGuide();
   cancelTearFrame();
@@ -12624,14 +12638,12 @@ function canBatchAction(){
 function batchSaveConflict(){
   return new Error(batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh and try again.'));
 }
-function currentBatchSave(){
-  const loaded=localStorage.getItem(STORE);
-  if(loaded!==lastSavedSnapshot)throw batchSaveConflict();
-  return loaded;
+function requireCurrentBatchSave(){
+  if(saveVersionChanged(localStorage.getItem(STORE))){counters();throw batchSaveConflict();}
 }
-function writeBatchSave(next,loaded){
+function writeBatchSave(next){
   const serialized=JSON.stringify(next);
-  if(localStorage.getItem(STORE)!==loaded)throw batchSaveConflict();
+  requireCurrentBatchSave();
   localStorage.setItem(STORE,serialized);
   lastSavedSnapshot=serialized;
   storageIssue=false;
@@ -12641,7 +12653,7 @@ function withBatchSaveLock(action){
 }
 function commitPackChunk(key,limit,reveal){
   const previous=save,previousPending=pending,previousCharges=chargeQueue.length;
-  const loaded=currentBatchSave();
+  requireCurrentBatchSave();
   save=JSON.parse(JSON.stringify(save));
   const people=[];
   let packs=0;
@@ -12658,7 +12670,7 @@ function commitPackChunk(key,limit,reveal){
       packs++;
     }while(packs<limit&&packs<5&&performance.now()-start<16);
     if(save.packs[previous.currentPack])save.currentPack=previous.currentPack;
-    writeBatchSave(save,loaded);
+    writeBatchSave(save);
     return {packs,people};
   }catch(error){
     save=previous;
@@ -12788,8 +12800,9 @@ function restoreLevelDialog(){
         status.textContent=batchText('这个存档已经同步过等级。','This save already had its level restored.');
         return;
       }
-      if(current!==lastSavedSnapshot){
-        status.textContent=batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh and try again.');
+      if(saveVersionChanged(current)){
+        counters();
+        status.textContent=batchSaveConflict().message;
         return;
       }
       const next={...save,levelRestored:true,level:{...save.level,lv:target},packs:{...save.packs}};
@@ -12832,6 +12845,7 @@ function restoreLevelDialog(){
 }
 function finishPack(){
   if(opening||progress<1||!pending||!hasPack())return;
+  if(!canWriteCurrentSave()){recoverPackInput();return;}
   opening=true;
   pouch.setAttribute('aria-busy','true');
   const [person,...rest]=settlePendingPack();
@@ -13290,7 +13304,7 @@ function showMarket(){
 byId('marketButton').addEventListener('click',showMarket);
 byId('marketView').addEventListener('click',event=>{
   const button=event.target.closest('[data-claim],[data-free],[data-base]');
-  if(!button||button.disabled)return;
+  if(!button||button.disabled||!canWriteCurrentSave())return;
   const state=marketState();
   if('free' in button.dataset){claimGoldPack(button,state);return;}
   if('base' in button.dataset){
@@ -13369,7 +13383,7 @@ function syncCurrentPack(){
 let swapping=false;
 tray.addEventListener('click',event=>{
   const item=event.target.closest('[data-pack]');
-  if(!item||swapping||opening||grip||progress>0)return;
+  if(!item||swapping||opening||grip||progress>0||!canWriteCurrentSave())return;
   const key=item.dataset.pack,old=save.currentPack,trayCanvas=item.querySelector('canvas');
   swapping=true;sfx('flip');
   try{
@@ -14056,7 +14070,7 @@ function chestLaunch(key,preview=false){
 }
 function chestFly(){} // chestFly.forceP freezes every flight at one moment, for screenshots
 function openChest(){
-  if(chestBusy||chestShown()<1||screen!=='home'||opening||grip||swapping||dialog.open||!levelDialog.hidden)return;
+  if(chestBusy||chestShown()<1||screen!=='home'||opening||grip||swapping||dialog.open||!levelDialog.hidden||!canWriteCurrentSave())return;
   const count=chestShown(),requestedAt=performance.now();
   setChestLock(true);chestUnlaunched=count;
   // Commit the full batch once, before animating, so a reload/background interruption cannot lose rewards.
@@ -14076,7 +14090,8 @@ async function claimAllLevelRewards(){
   updateBatchButton();
   try{
     await withBatchSaveLock(()=>{
-      const loaded=currentBatchSave(),count=save.chests;
+      requireCurrentBatchSave();
+      const count=save.chests;
       const next={...save,packs:{...save.packs},chests:0};
       for(let i=0;i<count;i++){
         const key=chestPack();
@@ -14084,7 +14099,7 @@ async function claimAllLevelRewards(){
         if(preview.length<QUICK_CHEST_PREVIEW)preview.push(key);
       }
       if(!next.packs[next.currentPack])next.currentPack=ownedPacks(next.packs)[0]??'base:1';
-      writeBatchSave(next,loaded);
+      writeBatchSave(next);
       save=next;
       claimed=count;
     });
@@ -14387,9 +14402,11 @@ byId('allPackButton').addEventListener('click',()=>openPackPlan(allPackPlan()));
 byId('allLevelRewardsButton').addEventListener('click',claimAllLevelRewards);
 byId('baseBatchButton').addEventListener('click',()=>openMatchingPacks(10,true));
 byId('restoreLevelButton').addEventListener('click',restoreLevelDialog);
-document.addEventListener('langchange',updateBatchButton);
+document.addEventListener('langchange',()=>{updateBatchButton();counters();});
 window.addEventListener('storage',event=>{
-  if(event.storageArea===localStorage&&event.key===STORE&&hasRestoredLevel(event.newValue)){
+  if(event.storageArea!==localStorage||(event.key!==STORE&&event.key!==null))return;
+  if(canWriteCurrentSave())return;
+  if(hasRestoredLevel(event.newValue)){
     restoreUsedInAnotherTab=!save.levelRestored;
     updateBatchButton();
   }
