@@ -1226,8 +1226,12 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 
 <style id="local-batch-style">
 .local-batch-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px auto;position:relative;z-index:2}
-.local-batch-tools button{min-height:44px;padding:5px 14px;border:1px solid #b89b60;border-radius:20px;background:#282039;color:#f5e1a4;font:inherit;font-weight:700;cursor:pointer}
+.local-batch-tools button,.local-batch-tools summary{min-height:44px;padding:5px 14px;border:1px solid #b89b60;border-radius:20px;background:#282039;color:#f5e1a4;font:inherit;font-weight:700;cursor:pointer}
 .local-batch-tools button:disabled{opacity:.45;cursor:default}
+.local-batch-more summary{box-sizing:border-box;line-height:32px}
+.local-batch-more[open]{flex-basis:100%;text-align:center}
+.local-batch-more[open] summary{display:inline-block}
+.local-batch-more-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
 .local-batch-tools [role=status]{width:100%;text-align:center;font-size:.85rem}
 .local-batch-tools [role=status]:empty{display:none}
 .batch-result-summary{margin:6px 10px 8px;text-align:center;font-size:.85rem}
@@ -1298,8 +1302,15 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 
     <div class="local-batch-tools">
       <button type="button" id="samePackButton" disabled>一键开同类包</button>
-      <button type="button" id="baseBatchButton" hidden disabled>基础包十连</button>
-      <button type="button" id="restoreLevelButton">同步等级</button>
+      <button type="button" id="allPackButton" disabled>开全部（最多 500 张）</button>
+      <button type="button" id="allLevelRewardsButton" hidden disabled>领等级奖励</button>
+      <details class="local-batch-more" id="packMore">
+        <summary id="packMoreLabel">更多</summary>
+        <div class="local-batch-more-actions">
+          <button type="button" id="baseBatchButton" hidden disabled>基础包十连</button>
+          <button type="button" id="restoreLevelButton">同步等级</button>
+        </div>
+      </details>
       <span role="status" id="batchStatus"></span>
     </div>
   </section>
@@ -12547,12 +12558,40 @@ function settlePendingPack(persist=true,animateCharge=true){
 }
 let restoreUsedInAnotherTab=false;
 function batchText(zh,en){return document.documentElement.lang.toLowerCase().startsWith('zh')?zh:en;}
-const normalBatchLimit=30;
+const normalBatchLimit=30,allPackCardLimit=500;
 let batchOpening=false;
 function samePackCount(key){
   if(namePackKind())return 0;
   const count=shownCount(key);
   return shelfOf(key)==='normal'?Math.min(count,normalBatchLimit):count;
+}
+function batchPackAvailable(key){
+  return shownCount(key)>0&&!Object.hasOwn(NAME_PACKS,key.split(':')[0]);
+}
+function allPackPlan(){
+  const selected=save.currentPack;
+  const keys=[selected,...ownedPacks().filter(key=>key!==selected)];
+  const candidates=keys.filter(batchPackAvailable)
+    .map(key=>({key,count:0,available:shownCount(key),size:packCards(key)}));
+  let cardsLeft=allPackCardLimit;
+  while(cardsLeft>0){
+    const before=cardsLeft;
+    for(const pack of candidates){
+      if(pack.count<pack.available&&pack.size<=cardsLeft){
+        pack.count++;
+        cardsLeft-=pack.size;
+      }
+    }
+    if(cardsLeft===before)break;
+  }
+  return candidates.filter(pack=>pack.count>0);
+}
+function updateLevelRewardsButton(){
+  const button=byId('allLevelRewardsButton'),count=save.chests??0;
+  button.hidden=count===0;
+  button.disabled=batchOpening||chestBusy||count===0;
+  const label=batchText(`领等级奖励 ×${number(count)}`,`Claim level rewards ×${number(count)}`);
+  if(button.textContent!==label)button.textContent=label;
 }
 function updateBatchButton(){
   const key=save.currentPack,count=samePackCount(key),quick=byId('samePackButton'),ten=byId('baseBatchButton');
@@ -12564,22 +12603,52 @@ function updateBatchButton(){
   ten.textContent=batchText('基础包十连','Open 10 Basic Packs');
   ten.hidden=key!=='base:1'||count<10;
   ten.disabled=ten.hidden||batchOpening;
+  const all=byId('allPackButton'),canOpenAll=ownedPacks().some(batchPackAvailable);
+  all.textContent=batchText(`开全部（最多 ${allPackCardLimit} 张）`,`Open all (up to ${allPackCardLimit} cards)`);
+  all.title=batchText('按整包结算。需要填写名字的卡包单独开启。','Opens whole packs. Name packs open separately.');
+  all.disabled=batchOpening||!canOpenAll;
   const restore=byId('restoreLevelButton');
   const used=save.levelRestored||restoreUsedInAnotherTab;
+  restore.hidden=used;
   restore.disabled=used||batchOpening;
-  restore.textContent=used?batchText('等级已同步','Level restored'):batchText('同步等级','Restore level');
+  restore.textContent=batchText('同步等级','Restore level');
+  const more=byId('packMore');
+  more.hidden=ten.hidden&&restore.hidden;
+  if(more.hidden)more.open=false;
+  byId('packMoreLabel').textContent=batchText('更多','More');
+  updateLevelRewardsButton();
+}
+function canBatchAction(){
+  return screen==='home'&&!opening&&!batchOpening&&!swapping&&!grip&&progress===0&&!dialog.open&&levelDialog.hidden&&!chestBusy;
+}
+function batchSaveConflict(){
+  return new Error(batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh and try again.'));
+}
+function currentBatchSave(){
+  const loaded=localStorage.getItem(STORE);
+  if(loaded!==lastSavedSnapshot)throw batchSaveConflict();
+  return loaded;
+}
+function writeBatchSave(next,loaded){
+  const serialized=JSON.stringify(next);
+  if(localStorage.getItem(STORE)!==loaded)throw batchSaveConflict();
+  localStorage.setItem(STORE,serialized);
+  lastSavedSnapshot=serialized;
+  storageIssue=false;
+}
+function withBatchSaveLock(action){
+  return navigator.locks?navigator.locks.request(STORE+':restore-level',action):action();
 }
 function commitPackChunk(key,limit,reveal){
   const previous=save,previousPending=pending,previousCharges=chargeQueue.length;
-  const loaded=localStorage.getItem(STORE);
-  const conflict=()=>new Error(batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh before opening more packs.'));
-  if(loaded!==lastSavedSnapshot)throw conflict();
+  const loaded=currentBatchSave();
   save=JSON.parse(JSON.stringify(save));
   const people=[];
   let packs=0;
   const start=performance.now();
   try{
     save.guideSeen=true;
+    save.currentPack=key;
     do{
       if(save.currentPack!==key||!save.packs[key])throw Error('Selected pack changed during opening');
       createPending(false);
@@ -12588,11 +12657,8 @@ function commitPackChunk(key,limit,reveal){
       pending=null;
       packs++;
     }while(packs<limit&&packs<5&&performance.now()-start<16);
-    const next=JSON.stringify(save);
-    if(localStorage.getItem(STORE)!==loaded)throw conflict();
-    localStorage.setItem(STORE,next);
-    lastSavedSnapshot=next;
-    storageIssue=false;
+    if(save.packs[previous.currentPack])save.currentPack=previous.currentPack;
+    writeBatchSave(save,loaded);
     return {packs,people};
   }catch(error){
     save=previous;
@@ -12602,10 +12668,14 @@ function commitPackChunk(key,limit,reveal){
     throw error;
   }
 }
-async function openMatchingPacks(limit,reveal=false){
-  if(screen!=='home'||opening||swapping||grip||progress>0||dialog.open||!levelDialog.hidden||chestBusy)return;
-  const key=save.currentPack,target=Math.min(samePackCount(key),limit);
-  if(target<1||reveal&&(key!=='base:1'||target!==10))return;
+function openMatchingPacks(limit,reveal=false){
+  const key=save.currentPack,count=Math.min(samePackCount(key),limit);
+  if(count<1||reveal&&(key!=='base:1'||count!==10))return;
+  return openPackPlan([{key,count}],reveal);
+}
+async function openPackPlan(plan,reveal=false){
+  if(!canBatchAction()||!plan.length)return;
+  const target=plan.reduce((total,pack)=>total+pack.count,0);
   const status=byId('batchStatus'),people=[],rarities=[0,0,0,0,0];
   let opened=0,errorMessage='';
   cancelTearFrame();
@@ -12613,25 +12683,27 @@ async function openMatchingPacks(limit,reveal=false){
   updateBatchButton();
   status.textContent=batchText('正在开包…','Opening packs…');
   try{
-    const openChunks=async()=>{
-      while(opened<target){
-        const chunk=commitPackChunk(key,target-opened,reveal);
-        opened+=chunk.packs;
-        for(const card of chunk.people){
-          people.push(reveal?card:[personKey(card),card.wishId]);
-          rarities[card.tier]++;
-        }
-        if(opened<target){
-          status.textContent=batchText(`正在开包 ${opened} / ${target}`,`Opening packs ${opened} / ${target}`);
-          await new Promise(resolve=>setTimeout(resolve,0));
+    await withBatchSaveLock(async()=>{
+      for(const {key,count} of plan){
+        let remaining=count;
+        while(remaining>0){
+          const chunk=commitPackChunk(key,remaining,reveal);
+          remaining-=chunk.packs;
+          opened+=chunk.packs;
+          for(const card of chunk.people){
+            people.push(reveal?card:[personKey(card),card.wishId]);
+            rarities[card.tier]++;
+          }
+          if(opened<target){
+            status.textContent=batchText(`正在开包 ${opened} / ${target}`,`Opening packs ${opened} / ${target}`);
+            await new Promise(resolve=>setTimeout(resolve,0));
+          }
         }
       }
-    };
-    if(navigator.locks)await navigator.locks.request(STORE+':restore-level',openChunks);
-    else await openChunks();
+    });
   }catch(error){
     console.warn('Batch opening interrupted',error);
-    errorMessage=error.message===batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh before opening more packs.')
+    errorMessage=error.message===batchSaveConflict().message
       ?error.message:batchText('未能继续开包。','Could not continue opening packs.');
   }finally{
     opening=false;
@@ -12676,6 +12748,10 @@ async function openMatchingPacks(limit,reveal=false){
   };
   try{
     const person=applyWish(loadPerson(first),wishId);
+    if(pack3d.packKey!==plan[0].key){
+      pack3d.packKey=plan[0].key;
+      paintPackTextures();
+    }
     animateTear(()=>showPackBurst(person,batchGlowTier,complete,failed),failed);
   }catch(error){
     console.warn('Batch presentation interrupted',error);
@@ -13247,7 +13323,7 @@ const tray=byId('tray'),trayWrap=byId('trayWrap');
 var chestIncoming={}; // packs out of a chest that are still in the air
 const shownCount=key=>Math.max(0,(save.packs[key]??0)-(chestIncoming[key]??0));
 const packCountLabel=key=>'×'+shownCount(key);
-function ownedPacks(){const keys=Object.keys(save.packs).filter(key=>save.packs[key]>0);return keys.includes('base:1')?['base:1',...keys.filter(k=>k!=='base:1')]:keys;}
+function ownedPacks(packs=save.packs){const keys=Object.keys(packs).filter(key=>packs[key]>0);return keys.includes('base:1')?['base:1',...keys.filter(k=>k!=='base:1')]:keys;}
 const hasPack=()=>save.packs[save.currentPack]>0;
 function renderTray(){
   const others=ownedPacks().filter(key=>key!==save.currentPack),wanted=new Set(others);
@@ -13840,6 +13916,7 @@ var levelChest=byId('levelChest'),chestBadge=byId('chestBadge'),chestSeen=null,c
 const chestShown=()=>Math.max(0,(save.chests??0)-Math.max(0,save.level.lv-levelShown.lv));
 function renderChest(){
   if(!levelChest)return;
+  updateLevelRewardsButton();
   const n=chestShown()+(chestUnlaunched||0);
   if(n===chestSeen)return;
   levelChest.classList.toggle('has',n>0);chestBadge.hidden=!n;chestBadge.textContent=n;
@@ -13856,7 +13933,7 @@ function chestPack(){
 }
 // the pack rises out of the chest, spins, and flies down to where it will wait; several can be in the air at once
 const chestFx={layer:null,flights:[],raf:0,queue:[],timer:0,nextAt:0};
-const CHEST_T=1700,CHEST_GAP=500;
+const CHEST_T=1700,CHEST_GAP=500,QUICK_CHEST_GAP=120,QUICK_CHEST_PREVIEW=6;
 const chestTier=key=>key==='base:1'?0:SHELF_TIER[shelfOf(key)]??0;
 function chestLayer(){
   if(chestFx.layer===null){try{chestFx.layer=swapLayer(true)||false;}catch(e){chestFx.layer=false;}}
@@ -13906,11 +13983,11 @@ function chestLoop(now){
 }
 function chestLoopFrame(now){
   chestFx.raf=0;const L=chestFx.layer||null,t=now/1000;
-  if(document.hidden||screen!=='home'||(L&&L.gl.isContextLost())){cancelChestFlights();return;}
+  if(document.hidden||screen!=='home'||(!chestBusy&&opening)||(L&&L.gl.isContextLost())){cancelChestFlights();return;}
   if(L){const {gl,canvas}=L;gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);}
   for(const f of chestFx.flights.slice()){
     const p=chestFly.forceP??Math.min(1,Math.max(0,(now-f.start)/CHEST_T)),to=chestTarget(f.key),goal=to.pose(t);
-    if(p>=1){chestFx.flights.splice(chestFx.flights.indexOf(f),1);chestReleaseFlight(f);chestLand(f.key,to,f.tier);continue;}
+    if(p>=1){chestFx.flights.splice(chestFx.flights.indexOf(f),1);chestReleaseFlight(f);chestLand(f.key,to,f.tier,f.preview);continue;}
     let r,aspect=.75;
     if(p<.32)r=lerpBox(f.from,f.mid,chestOut(p/.32));
     else if(p<.5){r={...f.mid,y:f.mid.y-Math.sin((p-.32)/.18*Math.PI)*6};if(!f.peak){f.peak=true;if(f.tier){chestWithFx(f,()=>chestBurst(r.x+r.w/2,r.y+r.h/2,f.tier,true));sfx('reveal',Math.min(4,f.tier+1));if(f.tier>=3){flash.className='flash '+RARITIES[3].key;void flash.offsetWidth;flash.classList.add('go');}}}}
@@ -13924,8 +14001,8 @@ function chestLoopFrame(now){
   if(chestFx.flights.length)chestFx.raf=requestAnimationFrame(chestLoop);
   else chestIdle();
 }
-function chestLand(key,to,tier){
-  chestIncoming[key]=Math.max(0,(chestIncoming[key]??0)-1);
+function chestLand(key,to,tier,preview=false){
+  if(!preview)chestIncoming[key]=Math.max(0,(chestIncoming[key]??0)-1);
   if(to.slot){const c=to.slot.querySelector('.tray-count');c.textContent=packCountLabel(key);to.slot.style.visibility='';to.slot.classList.remove('landed');void to.slot.offsetWidth;to.slot.classList.add('landed');}
   else{if(pack3d.packKey!==save.currentPack)syncCurrentPack();else renderPile();}
   chestBurst(to.rect.x+to.rect.w/2,to.rect.y+to.rect.h/2,tier,!!to.big);
@@ -13938,10 +14015,12 @@ function chestSchedule(){
   if(chestFx.timer||!chestFx.queue.length)return;
   const next=chestFx.queue[0],at=Math.max(next.earliest,chestFx.nextAt),wait=at-performance.now();
   if(wait>0){chestFx.timer=setTimeout(()=>{chestFx.timer=0;chestSchedule();},Math.ceil(wait));return;}
-  chestFx.queue.shift();chestUnlaunched=Math.max(0,chestUnlaunched-1);
-  try{renderChest();chestLaunch(next.key);}
+  if(next.preview&&(opening||document.hidden||screen!=='home')){cancelChestFlights();return;}
+  chestFx.queue.shift();
+  if(!next.preview)chestUnlaunched=Math.max(0,chestUnlaunched-1);
+  try{renderChest();chestLaunch(next.key,next.preview);}
   catch(e){console.warn('Chest launch interrupted',e);cancelChestFlights();return;}
-  chestFx.nextAt=performance.now()+CHEST_GAP;chestSchedule();chestIdle();
+  chestFx.nextAt=performance.now()+(next.preview?QUICK_CHEST_GAP:CHEST_GAP);chestSchedule();chestIdle();
 }
 function cancelChestFlights(){
   if(!chestBusy&&!chestFx.flights.length&&!chestFx.queue.length)return;
@@ -13953,17 +14032,20 @@ function cancelChestFlights(){
   // All accepted rewards were already committed to the existing save before animation.
   renderTray();renderPile();renderChest();
 }
-function chestLaunch(key){
-  if(screen!=='home'){chestIncoming[key]=Math.max(0,(chestIncoming[key]??0)-1);renderTray();renderPile();chestIdle();return;}
+function chestLaunch(key,preview=false){
+  if(screen!=='home'){
+    if(!preview)chestIncoming[key]=Math.max(0,(chestIncoming[key]??0)-1);
+    renderTray();renderPile();chestIdle();return;
+  }
   const tier=chestTier(key),cr=levelChest.getBoundingClientRect(),cx=cr.x+cr.width/2,from={x:cx-11,y:cr.y+2,w:22,h:29};
   levelChest.classList.remove('pop');void levelChest.offsetWidth;levelChest.classList.add('pop');clearTimeout(chestLaunch.lid);chestLaunch.lid=setTimeout(()=>levelChest.classList.remove('pop'),500);
   sfx('claim');
-  const flight={key,tier,halo:null,img:null,tex:null,start:performance.now(),from};
+  const flight={key,tier,preview,halo:null,img:null,tex:null,start:performance.now(),from};
   chestWithFx(flight,()=>{emit(cx,cr.y+cr.height*.4,20+tier*14,{colors:DOT_COLORS[tier],angle:-Math.PI/2,spread:1.6,speed:[60,240+tier*60],life:[.5,1.1],size:[1.2,3.2],gravity:260,drag:1.8});
   if(tier)ripples(cx,cr.y+cr.height/2,TIER_COLORS[tier],tier,30+tier*12,.6,.1);});
   if(key!==save.currentPack&&!tray.querySelector(`[data-pack="${CSS.escape(key)}"]`))renderTray(); // a new kind gets its (still empty) slot now
   const L=motion.matches?null:chestLayer();
-  if(motion.matches){chestReleaseFlight(flight);chestLand(key,chestTarget(key),tier);chestIdle();return;}
+  if(motion.matches){chestReleaseFlight(flight);chestLand(key,chestTarget(key),tier,preview);chestIdle();return;}
   if(L){const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);if(L.canvas.width!==w||L.canvas.height!==h){L.canvas.width=w;L.canvas.height=h;}L.canvas.style.filter=swapShadow(1);L.canvas.hidden=false;}
   let img=null;if(!L){img=document.createElement('img');img.className='chest-flight';img.alt='';img.src=packThumb(key);document.body.appendChild(img);}
   const n=chestFx.flights.length,mw=Math.min(170,innerWidth*.44),off=(n%3-1)*mw*.35; // packs in the air at once spread out a little
@@ -13985,6 +14067,44 @@ function openChest(){
   storeSave();
   try{renderChest();if(pack3d.packKey!==save.currentPack||!save.packs[save.currentPack])syncCurrentPack();else renderPile();chestSchedule();}
   catch(e){console.warn('Chest batch interrupted',e);cancelChestFlights();}
+}
+async function claimAllLevelRewards(){
+  if(!canBatchAction()||!save.chests)return;
+  const status=byId('batchStatus'),preview=[];
+  let claimed=0;
+  opening=batchOpening=true;
+  updateBatchButton();
+  try{
+    await withBatchSaveLock(()=>{
+      const loaded=currentBatchSave(),count=save.chests;
+      const next={...save,packs:{...save.packs},chests:0};
+      for(let i=0;i<count;i++){
+        const key=chestPack();
+        next.packs[key]=(next.packs[key]??0)+1;
+        if(preview.length<QUICK_CHEST_PREVIEW)preview.push(key);
+      }
+      if(!next.packs[next.currentPack])next.currentPack=ownedPacks(next.packs)[0]??'base:1';
+      writeBatchSave(next,loaded);
+      save=next;
+      claimed=count;
+    });
+    status.textContent=batchText(`已领取全部 ${number(claimed)} 个等级奖励，卡包已到账。`,
+      `Claimed all ${number(claimed)} level rewards. Packs are ready to open.`);
+  }catch(error){
+    console.warn('Level rewards could not be claimed',error);
+    status.textContent=error.message===batchSaveConflict().message?error.message:
+      batchText('等级奖励暂未领取，请重试。','Level rewards were not claimed. Try again.');
+  }finally{
+    opening=batchOpening=false;
+    if(claimed){
+      syncCurrentPack();
+      const earliest=performance.now();
+      chestFx.queue.push(...preview.map(key=>({key,earliest,preview:true})));
+      chestSchedule();
+    }else updateBatchButton();
+    renderChest();
+    counters();
+  }
 }
 levelChest.addEventListener('click',openChest);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTrophyText();swap3d.finish?.();if(grip){try{clearGrip();cancelTearFrame();clickBlocked=false;setTear(0);}catch(e){recoverPackInput();}}cancelChestFlights();clearTransientFx();clearMouthFx();clearTimeout(labelWarmTimer);}else{sizeFx();if(fxRunning&&!fxRaf){fxRunning=false;startFx();}if(screen==='home')wakePack();kickMini();}});
@@ -14263,6 +14383,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
 
 byId('samePackButton').addEventListener('click',()=>openMatchingPacks(Infinity));
+byId('allPackButton').addEventListener('click',()=>openPackPlan(allPackPlan()));
+byId('allLevelRewardsButton').addEventListener('click',claimAllLevelRewards);
 byId('baseBatchButton').addEventListener('click',()=>openMatchingPacks(10,true));
 byId('restoreLevelButton').addEventListener('click',restoreLevelDialog);
 document.addEventListener('langchange',updateBatchButton);
