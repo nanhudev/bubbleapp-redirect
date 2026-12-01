@@ -1230,6 +1230,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 .local-batch-tools button:disabled{opacity:.45;cursor:default}
 .local-batch-tools [role=status]{width:100%;text-align:center;font-size:.85rem}
 .local-batch-tools [role=status]:empty{display:none}
+.batch-result-summary{margin:6px 10px 8px;text-align:center;font-size:.85rem}
 .restore-level-form{display:grid;gap:10px}
 .restore-level-form input{box-sizing:border-box;width:100%;min-height:42px;padding:8px 12px;font:inherit}
 .restore-level-error:empty{display:none}
@@ -1304,6 +1305,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
   </section>
   <section class="result" id="resultView" hidden aria-label="抽到的人生档案">
     <div class="result-bar"><button class="back" id="resultBack"><span data-icon="back"></span><span id="resultBackLabel">返回开包</span></button><span class="result-progress" id="resultProgress" hidden></span><button class="icon-button favorite" id="favoriteButton" data-icon="heart" aria-label="收藏档案" aria-pressed="false"></button></div>
+    <p class="batch-result-summary" id="batchResultSummary" role="status" hidden></p>
     <p class="past-line" id="pastLine" hidden></p>
     <div class="card-stage" id="cardStage"><div class="pool" aria-hidden="true"><i></i><i></i><i></i></div><div class="aura" aria-hidden="true"></div><div class="card-stack" id="cardStack" aria-hidden="true"></div><article class="card" id="personCard"></article></div>
     <div class="share-row" id="shareRow" hidden><button type="button" class="share-button" id="shareButton"></button></div>
@@ -11850,7 +11852,7 @@ function keyTier(key){
   return tierOfKey.get(key);
 }
 const savedPending=()=>save.pending?applyWish(loadPerson(save.pending.cards[0]),save.pending.wishId):null;
-let pending=savedPending(),revealQueue=[],revealTotal=1;
+let pending=savedPending(),revealQueue=[],revealTotal=1,batchResult=false;
 let progress=0,tearFrame=0;
 const dragThreshold=6;
 let grip=null,clickBlocked=false;
@@ -11988,6 +11990,7 @@ function nameOf(p){
 }
 function renderPerson(p,source,animate=false){
   viewed=p;resultSource=source;
+  byId('batchResultSummary').hidden=source!=='home'||!batchResult;
   {const owner=save.pastLives?.[personKey(p)],line=byId('pastLine');line.hidden=!owner;line.textContent=owner?owner+'的前世是：':'';}
   endCeremony();
   const reveal=animate&&!motion.matches;
@@ -12226,7 +12229,8 @@ function drawPackRest(first,queue,packKey){
 }
 const pendingTier=()=>Math.max(pending?.tier??0,...(save.pending?.rest??[]).map(card=>card.tier??0));
 // Every light shown while a pack opens follows its best card.
-const glowTier=pendingTier;
+let batchGlowTier=null;
+const glowTier=()=>batchGlowTier??pendingTier();
 // Name packs. Past-life: the same name always leads to the same person, for every player. Namesake: a random person who carries the name.
 const NAME_PACKS={past:['前世回忆包','测一测你的前世是谁'],namesake:['同名之缘包','随机找到一个历史上和你同名同姓的人']};
 const namePackKind=()=>(k=>NAME_PACKS[k]?k:null)(save.currentPack.split(':')[0]);
@@ -12463,7 +12467,7 @@ function autoTear(event){
   createPending();
   animateTear();
 }
-function animateTear(){
+function animateTear(complete=finishPack,failed=recoverPackInput){
   sfx('tear');
   opening=true;
   pouch.setAttribute('aria-busy','true');
@@ -12487,8 +12491,8 @@ function animateTear(){
     }
     tearFrame=0;
     opening=false;
-    finishPack();
-    }catch(e){console.warn('Pack animation interrupted',e);recoverPackInput();}
+    complete();
+    }catch(e){console.warn('Pack animation interrupted',e);failed();}
   }
   tearFrame=requestAnimationFrame(animate);
 }
@@ -12501,6 +12505,7 @@ pouch.addEventListener('lostpointercapture',endGrip);
 function prepareNext(){
   if(opening)return;
   endCeremony();
+  batchResult=false;
   revealQueue=[];
   renderCardStack(0);
   show('home');
@@ -12612,8 +12617,10 @@ async function openMatchingPacks(limit,reveal=false){
       while(opened<target){
         const chunk=commitPackChunk(key,target-opened,reveal);
         opened+=chunk.packs;
-        if(reveal)people.push(...chunk.people);
-        for(const card of chunk.people)rarities[card.tier]++;
+        for(const card of chunk.people){
+          people.push(reveal?card:[personKey(card),card.wishId]);
+          rarities[card.tier]++;
+        }
         if(opened<target){
           status.textContent=batchText(`正在开包 ${opened} / ${target}`,`Opening packs ${opened} / ${target}`);
           await new Promise(resolve=>setTimeout(resolve,0));
@@ -12627,26 +12634,52 @@ async function openMatchingPacks(limit,reveal=false){
     errorMessage=error.message===batchText('存档已在另一个窗口更新，请刷新后再试。','The save changed in another window. Refresh before opening more packs.')
       ?error.message:batchText('未能继续开包。','Could not continue opening packs.');
   }finally{
-    opening=batchOpening=false;
+    opening=false;
     packWrap.classList.toggle('has-interacted',save.guideSeen);
-    syncCurrentPack();
-    counters();
+    if(reveal||!people.length){
+      batchOpening=false;
+      syncCurrentPack();
+      counters();
+    }
   }
   const cards=rarities.reduce((total,count)=>total+count,0);
   const report=batchText(`已开启 ${number(opened)} 包，共 ${number(cards)} 张。`,
     `Opened ${number(opened)} ${opened===1?'pack':'packs'} with ${number(cards)} ${cards===1?'card':'cards'}.`);
   const breakdown=rarities.map((count,tier)=>count?`${RARITIES[tier].key} ×${number(count)}`:null).filter(Boolean).join(' · ');
   status.textContent=[errorMessage,report,breakdown].filter(Boolean).join(' ');
-  if(people.length){
-    revealTotal=people.length;
-    revealQueue=people.slice(1);
-    renderPerson(people[0],'home',true);
-  }else if(opened){
+  if(!people.length)return;
+  revealTotal=people.length;
+  revealQueue=people;
+  if(reveal){
+    renderPerson(revealQueue.shift(),'home',true);
+    return;
+  }
+  batchResult=true;
+  byId('batchResultSummary').textContent=status.textContent;
+  batchGlowTier=rarities.reduce((best,count,tier)=>count?tier:best,0);
+  const [first,wishId]=revealQueue.shift();
+  const complete=()=>{
+    batchOpening=false;
+    batchGlowTier=null;
     levelFrom??=levelShown.lv;
     shownFromSave();
     renderLevel();
-    checkTrophies();
+    updateBatchButton();
+  };
+  const failed=()=>{
+    recoverPackInput();
+    batchResult=false;
+    revealQueue=[];
+    complete();
+    syncCurrentPack();
     if(!chargeBusy)levelUpDialog();
+  };
+  try{
+    const person=applyWish(loadPerson(first),wishId);
+    animateTear(()=>showPackBurst(person,batchGlowTier,complete,failed),failed);
+  }catch(error){
+    console.warn('Batch presentation interrupted',error);
+    failed();
   }
 }
 function restoreLevelDialog(){
@@ -12728,10 +12761,13 @@ function finishPack(){
   const [person,...rest]=settlePendingPack();
   revealQueue=rest;
   revealTotal=rest.length+1;
+  showPackBurst(person,Math.max(person.tier,...rest.map(who=>who.tier)));
+}
+function showPackBurst(person,best,complete,failed=recoverPackInput){
+  opening=true;
   const rect=pouch.getBoundingClientRect();
   stage.classList.add('opening');
   pack3d.flyStart=performance.now();wakePack();
-  const best=Math.max(person.tier,...revealQueue.map(who=>who.tier));
   window.setTimeout(()=>{
     stage.classList.remove('opening');
     pack3d.flyStart=0;
@@ -12739,7 +12775,8 @@ function finishPack(){
     opening=false;
     pouch.removeAttribute('aria-busy');
     try{setTear(0);}catch(e){console.warn('Pack reset interrupted',e);}
-    try{renderPerson(person,'home',true);}catch(e){console.warn('Card presentation interrupted',e);recoverPackInput();}
+    try{complete?.();renderPerson(person,'home',true);}
+    catch(e){console.warn('Card presentation interrupted',e);failed();}
   },motion.matches?45:470);
   try{burstFx(rect,best);sfx('burst',best);}catch(e){console.warn('Pack burst interrupted',e);}
 }
@@ -12847,7 +12884,7 @@ function prepareCardBackArt(){
   });
 }
 function renderCardStack(total,faceDown=false){
-  const hasStack=total>1,behind=hasStack?revealQueue.length:0;
+  const hasStack=total>1,behind=hasStack?Math.min(revealQueue.length,10):0;
   cardStage.classList.toggle('with-stack',hasStack);
   cardStage.classList.toggle('stack-pending',hasStack&&faceDown);
   if(!hasStack){
@@ -12856,7 +12893,8 @@ function renderCardStack(total,faceDown=false){
     return;
   }
   prepareCardBackArt();
-  const stepX=Math.min(8,28/(total-1)),stepY=Math.min(12,40/(total-1));
+  const depth=Math.min(total-1,10);
+  const stepX=Math.min(8,28/depth),stepY=Math.min(12,40/depth);
   cardStage.style.setProperty('--stack-step-x',`${stepX}px`);
   cardStage.style.setProperty('--stack-step-y',`${stepY}px`);
   cardStage.style.setProperty('--stack-overhang',`${behind*stepY}px`);
@@ -12897,8 +12935,10 @@ async function advanceResult(direction=-1){
     resetCardSwipe();
     cardStage.classList.remove('advancing');
     if(screen==='result'){
-      if(revealQueue.length)renderPerson(revealQueue.shift(),'home',true);
-      else prepareNext();
+      if(revealQueue.length){
+        const next=revealQueue.shift();
+        renderPerson(batchResult?applyWish(loadPerson(next[0]),next[1]):next,'home',true);
+      }else prepareNext();
     }
   }
 }
@@ -13025,7 +13065,7 @@ setTear(progress);updateSound();counters();
 /* ---------- next / next card button ---------- */
 function updateAgain(source){
   const label=byId('againLabel'),dots=byId('againDots');
-  byId('resultBack').style.visibility=source==='home'?'hidden':''; // cards from a pack move on with the button below or a swipe
+  byId('resultBack').style.visibility=source==='home'&&!batchResult?'hidden':'';
   const multiCard=source==='home'&&revealTotal>1;
   byId('againButton').classList.toggle('pack-progress',multiCard);
   const progress=byId('resultProgress');
@@ -13034,7 +13074,7 @@ function updateAgain(source){
     const shown=revealTotal-revealQueue.length;
     progress.textContent=`${shown} / ${revealTotal}`;
     label.textContent=revealQueue.length?'下一张':'下一包';
-    dots.innerHTML=Array.from({length:revealTotal},(_,i)=>`<i class="${i<shown?'on':''}"></i>`).join('');
+    dots.innerHTML=revealTotal<=10?Array.from({length:revealTotal},(_,i)=>`<i class="${i<shown?'on':''}"></i>`).join(''):'';
     return;
   }
   label.textContent='下一包';dots.innerHTML='';
