@@ -8975,10 +8975,12 @@ for(const [key,name,region] of [
 }
 const packKind=key=>PACK_KINDS[String(key).split(':')[0]]??PACK_KINDS.base;
 const packCards=key=>Number(String(key).split(':')[1])||1;
+function packAllowsTier(kind,tier){
+  return kind.famous?(tier===4||kind.famous.regularTiers.includes(tier)):kind.weights[tier]>0;
+}
 function packTiers(key){
   const kind=packKind(key);
-  return kind.famous?[...kind.famous.regularTiers,4].map(tier=>RARITIES[tier].key):
-    kind.weights.flatMap((weight,tier)=>weight?[RARITIES[tier].key]:[]);
+  return RARITIES.filter((_,tier)=>packAllowsTier(kind,tier)).map(rarity=>rarity.key);
 }
 function rollCardTier(weights=BASE_CARD_WEIGHTS,rng=Math.random){
   return weighted(weights.map((weight,tier)=>[weight,tier]),rng);
@@ -9024,7 +9026,9 @@ function drawFamousPack(kind,rng=Math.random){
     });
   }
   const {ur,regular}=FAMOUS_PACK_POOLS.get(kind);
-  const pool=rng()<kind.famous.urChance?ur:regular;
+  const rolled=rng()<kind.famous.urChance?ur:regular;
+  const pool=rolled.length?rolled:(regular.length?regular:ur);
+  if(!pool.length)return null;
   // Choose a person first, then an age from that person's eligible age ranges.
   const {identity,ages,months}=pool[Math.floor(rng()*pool.length)];
   let offset=Math.floor(rng()*months);
@@ -9363,7 +9367,7 @@ function requiredDrama(state){
   return Math.max(0,...state.targets.map((target,i)=>state.left[i]===1?target:0));
 }
 function drawDramaticPack(state,seenWishes,weights=BASE_CARD_WEIGHTS,recentNames=new Set(),owned=new Set(),groups=null,keepUR=false){
-  if(!weights.some(w=>w>0))weights=[1,0,0,0,0];
+  if(!weights.some(w=>w>0))return null;
   const tier=rollCardTier(weights);
   const minimum=requiredDrama(state);
   const group=groups?weighted(BIRTH_GROUP_WEIGHTS.filter(([,g])=>groups.includes(g)),Math.random):rollBirthGroup();
@@ -9401,42 +9405,54 @@ function drawDramaticPack(state,seenWishes,weights=BASE_CARD_WEIGHTS,recentNames
   const fresh=list=>list.filter(key=>!owned.has(key));
   let reserve=fresh(REGIONAL_RESERVES[tier][group][reserveLevel(preferred)]);
   if(!reserve.length)reserve=REGIONAL_RESERVES[tier][group].map(fresh).find(list=>list.length)??[];
-  // Thin pools: any allowed birthplace, then any famous person of the tier, then the tier below.
-  if(!reserve.length)reserve=fresh(REGIONAL_RESERVES[tier].flatMap((lists,g)=>!groups||groups.includes(g)?lists.flat():[]));
+  const eligible=p=>p.tier===tier&&(!groups||groups.includes(birthGroup(p)));
+  const regionKeys=()=>REGIONAL_RESERVES[tier].flatMap((lists,g)=>!groups||groups.includes(g)?lists.flat():[]);
+  const lower=weights.map((w,i)=>i<tier?w:0);
+  const lowerDraw=()=>lower.some(w=>w>0)?drawDramaticPack(state,seenWishes,lower,recentNames,owned,groups):null;
+  if(!reserve.length)reserve=fresh(regionKeys());
   if(!reserve.length&&HISTORICAL_TIERS[tier].length){
     const pool=HISTORICAL_TIERS[tier].filter(([,e])=>!groups||groups.includes(birthGroup(e.identity)));
     if(pool.length){
       for(let n=0;n<80;n++){
         const {identity,start,span}=weighted(pool,Math.random);
         const person=snapshot(identity,start+Math.floor(Math.random()*span));
-        if(!owned.has(personKey(person)))return {person,queue};
+        if(eligible(person)&&!owned.has(personKey(person)))return {person,queue};
       }
     }
   }
   if(!reserve.length){
-    if(tier===4&&keepUR)return {person:drawPityUR(owned,groups),queue};
-    return drawDramaticPack(state,seenWishes,weights.map((w,i)=>i<tier?w:0),recentNames,owned,groups);
+    if(tier===4&&keepUR){
+      const person=drawPityUR(owned,groups);
+      if(person)return {person,queue};
+    }
+    const fallback=lowerDraw();
+    if(fallback)return fallback;
+    // Reuse an eligible card on exhaustion, instead of opening a different pack.
+    reserve=regionKeys();
   }
   if(minimum>0){ // rare tiers have few people: look through every allowed birthplace, also near the end of each life
-    const pool=fresh(REGIONAL_RESERVES[tier].flatMap((lists,g)=>!groups||groups.includes(g)?lists.flat():[]));
+    const pool=fresh(regionKeys());
     const offset=Math.floor(Math.random()*pool.length);
     for(let n=0;n<Math.min(pool.length,240);n++){
       const p=loadPerson(pool[(offset+n)%pool.length]);
-      if(recentNames.has(p.name))continue;
+      if(!eligible(p)||recentNames.has(p.name))continue;
       if(dramaScore(p)>=minimum)return {person:availableWish(p,seen),queue};
-      if(p.life!==null){const late=snapshot(p,p.maxAge);if(late.tier===tier&&dramaScore(late)>=minimum&&!owned.has(personKey(late)))return {person:availableWish(late,seen),queue};}
+      if(p.life!==null){const late=snapshot(p,p.maxAge);if(eligible(late)&&dramaScore(late)>=minimum&&!owned.has(personKey(late)))return {person:availableWish(late,seen),queue};}
     }
-    // A small region may hold no such card at this tier; the promised drama comes first, from the tier below.
-    if(tier>1&&!(tier===4&&keepUR))return drawDramaticPack(state,seenWishes,weights.map((w,i)=>i<tier?w:0),recentNames,owned,groups);
+    if(tier>1&&!(tier===4&&keepUR)){
+      const fallback=lowerDraw();
+      if(fallback)return fallback;
+    }
   }
   const start=Math.floor(Math.random()*reserve.length);
-  const first=loadPerson(reserve[start]);
-  if(!recentNames.has(first.name))return {person:availableWish(first,seen),queue};
-  for(let i=1;i<reserve.length;i++){
+  let first=null;
+  for(let i=0;i<reserve.length;i++){
     const person=loadPerson(reserve[(start+i)%reserve.length]);
+    if(!eligible(person))continue;
     if(!recentNames.has(person.name))return {person:availableWish(person,seen),queue};
+    first??=person;
   }
-  return {person:availableWish(first,seen),queue};
+  return first?{person:availableWish(first,seen),queue}:null;
 }
 function advanceDrama(state,person,queue){
   const score=dramaScore(person);
@@ -9500,15 +9516,29 @@ function load(){
     const gifted=Array.isArray(raw.gifted)?raw.gifted.filter(key=>present.has(key)):[];
     const urPity=readUrPity(raw.urPity,keys,gifted);
     // a pre-drawn pack keeps all of its cards, so neither a reload nor a detour can redraw it
-    const readPending=p=>validPack(p?.cards)?{cards:p.cards.slice(0,1),queue:validDramaQueue(p.queue),name:typeof p.name==='string'?p.name.slice(0,20):undefined,wishId:p.wishId,pack:validPackKey(p.pack)?p.pack:'base:1',
-      rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,wishId:c.wishId,queue:validDramaQueue(c.queue),tier:c.tier})):undefined}:null;
+    const readPending=(p,expected)=>{
+      if(!validPack(p?.cards))return null;
+      const pack=validPackKey(p.pack)?p.pack:'base:1';
+      if(!packs[pack]||expected&&pack!==expected)return null;
+      const kind=packKind(pack),first=loadPerson(p.cards[0]);
+      if(!packAcceptsCard(kind,first))return null;
+      let rest;
+      if(Array.isArray(p.rest)){
+        if(p.rest.length!==packCards(pack)-1||
+          !p.rest.every(c=>c&&validKey(c.key)&&packAcceptsCard(kind,loadPerson(c.key))))return null;
+        rest=p.rest.map(c=>({key:c.key,wishId:c.wishId,queue:validDramaQueue(c.queue),tier:loadPerson(c.key).tier}));
+      }
+      return {cards:p.cards.slice(0,1),queue:validDramaQueue(p.queue),name:typeof p.name==='string'?p.name.slice(0,20):undefined,
+        wishId:p.wishId,pack,rest};
+    };
     let pending=readPending(raw.pending);
-    const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
+    const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{})
+      .filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p,k)]).filter(([,p])=>p).slice(0,80));
     if(pending){
       const person=availableWish(applyWish(loadPerson(pending.cards[0]),pending.wishId),new Set(wishHistory));
       pending.wishId=person.wishId;
       if(!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-      if(!packKind(pending.pack).famous&&dramaScore(person)<requiredDrama(drama)&&!pending.rest?.length){
+      if(pending.pack==='base:1'&&dramaScore(person)<requiredDrama(drama)&&!pending.rest?.length){
         const carried=pending.queue.concat(person.historical?pending.cards:[]);
         drama.queue=[...new Set([...drama.queue,...carried])];
         pending=null;
@@ -12112,7 +12142,7 @@ function tearPoint(){
 // Exact duplicates are skipped, but the same person at a different age can still appear.
 function filterAccepts(f,identity){
   if(f.from!==undefined&&(f.from!==null&&identity.birth<f.from||f.to!==null&&identity.birth>=f.to))return false;
-  if(f.countries&&!identity.historical){if(!f.countries.includes(nationOf(identity)))return false;} // ordinary people belong to the country on their card
+  if(f.countries){if(!f.countries.includes(identity.historical?.country??nationOf(identity)))return false;}
   else{
     if(f.profiles&&!f.profiles.includes(identity.profile))return false;
     if(f.places&&!f.places.includes(identity.place))return false;
@@ -12126,15 +12156,28 @@ function filterAges(f,identity,many){
   if(f.age){const lo=f.age[0],hi=Math.min(f.age[1],identity.maxAge);return Array.from({length:many?4:1},()=>lo+Math.floor(Math.random()*(hi-lo+1)));}
   return many?[.3,.5,.7,.9].map(k=>Math.floor(identity.maxAge*k)):[Math.floor(Math.random()*(identity.maxAge+1))];
 }
-function drawFiltered(kind,weights,lv,keepUR){
-  const f=kind.filter,owned=ownedHistoricalStages(save.keys),fits=p=>!f.test||f.test(p),tries=f.test||f.age?9000:60000;
+function matchesPackFilter(filter,person){
+  return filterAccepts(filter,person)&&(!filter.age||person.age>=filter.age[0]&&person.age<=filter.age[1])&&
+    (!filter.test||filter.test(person));
+}
+function packAcceptsCard(kind,person){
+  return !!person&&packAllowsTier(kind,person.tier)&&(!kind.famous||!!person.historical)&&
+    (!kind.groups||kind.groups.includes(birthGroup(person)))&&(!kind.filter||matchesPackFilter(kind.filter,person));
+}
+function drawFiltered(kind,weights,keepUR){
+  const f=kind.filter,owned=ownedHistoricalStages(save.keys),fits=p=>matchesPackFilter(f,p),tries=f.test||f.age?9000:60000;
+  let duplicate=null;
   for(let tier=rollCardTier(weights);tier>=0;tier--){
+    if(!weights[tier])continue;
     if(tier===4||tier===3&&Math.random()<.05){ // famous people who fit the pack
-      const pool=HISTORICAL_ROWS.filter(row=>f.countries?f.countries.includes(row[11]):filterAccepts({...f,profiles:null,places:null},identityOf(row[0])));
+      const pool=HISTORICAL_ROWS.filter(row=>f.countries?f.countries.includes(row[11]):filterAccepts(f,identityOf(row[0])));
       for(let n=0;n<40&&pool.length;n++){
         const identity=identityOf(pool[Math.floor(Math.random()*pool.length)][0]);
         const p=snapshot(identity,filterAges(f,identity,false)[0]);
-        if(p.tier===tier&&fits(p)&&!owned.has(personKey(p)))return p;
+        if(p.tier===tier&&fits(p)){
+          if(!owned.has(personKey(p)))return p;
+          duplicate??=p;
+        }
       }
     }
     const block=GIFT_BLOCKS.find(([t])=>t===tier);
@@ -12143,13 +12186,15 @@ function drawFiltered(kind,weights,lv,keepUR){
       if(identity.historical||!filterAccepts(f,identity))continue;
       for(const age of filterAges(f,identity,!!block)){
         const p=snapshot(identity,age);
-        if(p.tier===tier&&fits(p)&&!owned.has(personKey(p)))return p;
+        if(p.tier===tier&&fits(p)){
+          if(!owned.has(personKey(p)))return p;
+          duplicate??=p;
+        }
       }
     }
-    if(tier===4&&keepUR)return drawPityUR(owned,null,p=>filterAccepts(f,p)&&fits(p)&&(!f.age||p.age>=f.age[0]&&p.age<=f.age[1]));
-    if(!kind.weights.slice(0,tier).some(Boolean))break; // no lower tier is allowed in this pack
+    if(tier===4&&keepUR){const ur=drawPityUR(owned,null,fits);if(ur)return ur;}
   }
-  return drawFromPack('base:1',save.drama,lv).person;
+  return duplicate;
 }
 // a new player who still has no R after the second pack quietly gets +20% R per pack, until the first R or better;
 // the same for SR, +2% per pack, until the first SR or better
@@ -12165,20 +12210,21 @@ function pityWeights(w){
 // Keep a rolled UR when the pack's usual candidate search would downgrade it.
 function drawPityUR(owned,groups=null,accepts=()=>true){
   const pool=HISTORICAL_TIERS[4],offset=Math.floor(Math.random()*pool.length);
-  let fallback=null;
+  const fits=person=>person.tier===4&&(!groups||groups.includes(birthGroup(person)))&&accepts(person);
+  let duplicate=null;
   for(let n=0;n<pool.length;n++){
     const {identity,start,span}=pool[(offset+n)%pool.length][1];
     const person=snapshot(identity,start+Math.floor(Math.random()*span));
-    if(owned.has(personKey(person)))continue;
-    if(person.tier!==4)continue;
-    if((!groups||groups.includes(birthGroup(person)))&&accepts(person))return person;
-    fallback??=person;
+    if(!fits(person))continue;
+    if(!owned.has(personKey(person)))return person;
+    duplicate??=person;
   }
-  return fallback??drawPerson(11451419198);
+  const special=drawPerson(11451419198);
+  return fits(special)?special:duplicate;
 }
 // Store misses as an integer. -1 permanently closes the first-UR bonus.
 function urPityWeights(weights,lv){
-  if(lv<LEVEL_REFERENCE||save.urPity<=0)return weights;
+  if(lv<LEVEL_REFERENCE||save.urPity<=0||!weights[4])return weights;
   const total=weights.reduce((sum,w)=>sum+w,0),ur=weights[4],other=total-ur;
   if(other<=0)return weights;
   const move=Math.min(other,total*save.urPity/500),scale=(other-move)/other;
@@ -12203,22 +12249,33 @@ function pityAfterPack(people){
   }
 }
 function drawFromPack(key,state=save.drama,lv=save.level.lv){
-  const kind=packKind(key);
-  if(kind.famous)return {person:drawFamousPack(kind),queue:state.queue.slice()};
+  const kind=packKind(key),queue=state.queue.slice(),seen=new Set(save.wishHistory);
+  const checked=got=>{
+    if(!packAcceptsCard(kind,got?.person))throw Error('No eligible card for '+key);
+    return got;
+  };
+  if(kind.famous)return checked({person:drawFamousPack(kind),queue});
   const baseWeights=pityWeights(kind.weights),weights=urPityWeights(baseWeights,lv);
   const keepUR=weights!==baseWeights;
-  if(kind.filter)return {person:availableWish(drawFiltered(kind,weights,lv,keepUR),new Set(save.wishHistory)),queue:state.queue.slice()};
-  const recentNames=new Set(save.keys.slice(-99).map(item=>identityOf(Number(item.split(':')[0])).name));
-  if(!save.draws&&!save.keys.length){ // a new player's very first card is always an N
-    for(let i=0;i<12;i++){const first=drawDramaticPack(state,save.wishHistory,[1,0,0,0,0],recentNames,new Set(),kind.groups);if(first.person.tier===0)return first;}
+  if(kind.filter){
+    const person=drawFiltered(kind,weights,keepUR)??(keepUR?drawFiltered(kind,baseWeights,false):null);
+    return checked({person:person&&availableWish(person,seen),queue});
   }
-  const got=drawDramaticPack(state,save.wishHistory,weights,recentNames,ownedHistoricalStages(save.keys),kind.groups,keepUR);
-  if(got.person.tier===4&&Math.random()<.05){ // now and then a UR is one of the two prehistoric look-alikes
+  const recentNames=new Set(save.keys.slice(-99).map(item=>identityOf(Number(item.split(':')[0])).name));
+  const owned=ownedHistoricalStages(save.keys);
+  if(key==='base:1'&&!save.draws&&!save.keys.length){
+    const first=drawDramaticPack(state,save.wishHistory,[1,0,0,0,0],recentNames,owned);
+    if(first)return checked(first);
+  }
+  const got=drawDramaticPack(state,save.wishHistory,weights,recentNames,owned,kind.groups,keepUR)??
+    (keepUR?drawDramaticPack(state,save.wishHistory,baseWeights,recentNames,owned,kind.groups):null);
+  checked(got);
+  if(got.person.tier===4&&Math.random()<.05){
     const choices=[];
     for(const id of [1635859085,4469487301]){
       for(let n=0;n<8;n++){
         const person=drawPerson(id);
-        if(!save.keys.includes(personKey(person))){choices.push(person);break;}
+        if(!owned.has(personKey(person))&&packAcceptsCard(kind,person)){choices.push(person);break;}
       }
     }
     if(choices.length)return {...got,person:choices[Math.floor(Math.random()*choices.length)]};
@@ -12336,7 +12393,10 @@ function namesake(name){
         if(p.tier===tier&&!save.keys.includes(personKey(p)))return p;
       }
     }
-    if(tier===4&&weights!==NAME_PACK_WEIGHTS)return drawPityUR(ownedHistoricalStages(save.keys),null,p=>want.has(p.profile));
+    if(tier===4&&weights!==NAME_PACK_WEIGHTS){
+      const ur=drawPityUR(ownedHistoricalStages(save.keys),null,p=>want.has(p.profile));
+      if(ur)return ur;
+    }
   }
   return drawFromPack('base:1').person;
 }
@@ -12375,12 +12435,20 @@ function createPending(persist=true){
     save.pending={cards:[personKey(pending)],queue:save.drama.queue.slice(),wishId:pending.wishId,pack:save.currentPack,name:pastName,rest:[]};
     if(persist){storeSave();counters();}return;
   }
-  let next=drawFromPack(save.currentPack);
+  const next=drawFromPack(save.currentPack);
+  const rest=drawPackRest(next.person,next.queue,save.currentPack);
   pending=next.person;
-  save.pending={cards:[personKey(pending)],queue:next.queue,wishId:pending.wishId,pack:save.currentPack};
-  if(namePackKind()==='namesake')save.pending.name=pastName;
-  save.pending.rest=drawPackRest(pending,next.queue,save.currentPack);
+  save.pending={cards:[personKey(pending)],queue:next.queue,wishId:pending.wishId,pack:save.currentPack,rest};
   if(persist){storeSave();counters();}
+}
+function packDrawFailed(error){
+  console.warn('Could not open pack',error);
+  recoverPackInput();
+  byId('batchStatus').textContent=batchText('暂时无法开出符合条件的卡，未扣卡包。','No eligible card was found. Your pack was kept.');
+}
+function preparePendingForOpening(){
+  try{createPending();return !!pending;}
+  catch(error){packDrawFailed(error);return false;}
 }
 function cancelTearFrame(){
   if(tearFrame)cancelAnimationFrame(tearFrame);
@@ -12449,7 +12517,7 @@ function moveGrip(event){
     if(Math.abs(dx)<dragThreshold||Math.abs(dx)<Math.abs(dy)*.58)return;
     if(dx<0&&grip.start===0)return;
     grip.active=true;
-    createPending();
+    if(!preparePendingForOpening())return;
     tearStart();
   }
   const value=gripProgress(event.clientX);
@@ -12489,8 +12557,7 @@ function autoTear(event){
   if(needsPastName())return;
   dismissGuide();
   cancelTearFrame();
-  createPending();
-  animateTear();
+  if(preparePendingForOpening())animateTear();
 }
 function animateTear(complete=finishPack,failed=recoverPackInput){
   sfx('tear');
@@ -12548,8 +12615,9 @@ function recoverPackInput(){
 function settlePendingPack(persist=true,animateCharge=true){
   let person=pending;
   const remaining=[];
-  const packKey=save.pending?.pack??save.currentPack,total=packCards(packKey);
-  const pityProgress=packPityProgress(),rest=save.pending?.rest;
+  const packKey=save.pending?.pack??save.currentPack,queue=save.pending?.queue??save.drama.queue;
+  const rest=save.pending?.rest??drawPackRest(person,queue,packKey);
+  const pityProgress=packPityProgress();
   const collect=(who,queue)=>{
     collectCard(who,queue);
     advancePackPity(pityProgress,who.tier);
@@ -12557,9 +12625,8 @@ function settlePendingPack(persist=true,animateCharge=true){
   if(save.pending?.name&&packKey.split(':')[0]==='past'){(save.pastLives??={})[personKey(person)]=save.pending.name;pastName='';}
   if(save.pending?.name&&packKey.split(':')[0]==='namesake'){(save.nameOverrides??={})[personKey(person)]=save.pending.name;person={...person,name:save.pending.name};pastName='';}
   save.draws++;trophyDay();
-  collect(person,save.pending?.queue??save.drama.queue);
-  if(rest)for(const card of rest){const who=applyWish(loadPerson(card.key),card.wishId);collect(who,card.queue);remaining.push(who);}
-  else for(let n=1;n<total;n++){const next=drawFromPack(packKey,save.drama,pityProgress.lv);const who=availableWish(next.person,new Set(save.wishHistory));collect(who,next.queue);remaining.push(who);}
+  collect(person,queue);
+  for(const card of rest){const who=applyWish(loadPerson(card.key),card.wishId);collect(who,card.queue);remaining.push(who);}
   if(save.packs[packKey]){save.packs[packKey]--;if(!save.packs[packKey]){delete save.packs[packKey];save.currentPack=ownedPacks()[0]??'base:1';}}
   save.pending=null;
   const people=[person,...remaining];
@@ -12848,7 +12915,9 @@ function finishPack(){
   if(!canWriteCurrentSave()){recoverPackInput();return;}
   opening=true;
   pouch.setAttribute('aria-busy','true');
-  const [person,...rest]=settlePendingPack();
+  let cards;
+  try{cards=settlePendingPack();}catch(error){packDrawFailed(error);return;}
+  const [person,...rest]=cards;
   revealQueue=rest;
   revealTotal=rest.length+1;
   showPackBurst(person,Math.max(person.tier,...rest.map(who=>who.tier)));
@@ -13583,29 +13652,56 @@ function redeemGift(text){
   let identity=null;try{identity=card&&identityOf(card.id);}catch{}
   if(!identity||card.age>identity.maxAge){say('无法识别');return;}
   const key=card.id+':'+card.age;
+  if(!validKey(key)){say('无法识别');return;}
   if(save.keys.includes(key)){say('已拥有这张卡');return;}
   const person=applyWish(loadPerson(key),card.wish);
   giftPending={key,wish:card.wish,code:giftSeal.encode(card.id,card.age,card.wish)};
   sfx('flip');
   openDialog('礼物',`<img class="share-picture" alt="" src="${giftPicture(person,giftPending.code).toDataURL('image/png')}"><div class="share-actions"><button type="button" class="claim" data-gift="confirm">确认领取</button></div><p class="gift-quota">${giftQuota(today)}</p><p class="gift-message" id="giftMessage" role="status"></p>`);
 }
-function confirmGift(button){
-  const pending=giftPending;if(!pending||button.disabled)return;
-  const today=giftToday();
+async function confirmGift(button){
+  const ticket=giftPending,message=byId('giftMessage');
+  if(!ticket||button.disabled)return;
   button.disabled=true;
-  if(today.count>=GIFT_DAILY_LIMIT){byId('giftMessage').textContent='今日礼物已领完';return;}
+  let received=false;
+  try{
+    await withBatchSaveLock(()=>{
+      if(giftPending!==ticket||!dialog.open||!button.isConnected)return;
+      requireCurrentBatchSave();
+      const today=giftToday(),{key,wish}=ticket;
+      if(today.count>=GIFT_DAILY_LIMIT){message.textContent='今日礼物已领完';return;}
+      if(save.keys.includes(key)){message.textContent='已拥有这张卡';return;}
+      const previous=save,previousCharges=chargeQueue.length;
+      save=JSON.parse(JSON.stringify(save));
+      try{
+        const base=loadPerson(key),person=applyWish(base,wish);
+        save.keys.push(key);
+        if(wish&&wish!==base.wishId)save.cardWishes[key]=wish;
+        (save.gifted??=[]).push(key);
+        save.giftDay.count++;
+        save.trophy.n.gifts=(save.trophy.n.gifts??0)+1;
+        addCharge([person.tier]);
+        writeBatchSave(save);
+        received=true;
+      }catch(error){
+        save=previous;
+        chargeQueue.length=previousCharges;
+        applyLevel();
+        throw error;
+      }
+    });
+  }catch(error){
+    console.warn('Gift could not be saved',error);
+    message.textContent=error.message===batchSaveConflict().message?error.message:
+      batchText('礼物未保存，请重试。','The gift could not be saved. Try again.');
+    button.disabled=false;
+  }
+  if(!received)return;
   giftPending=null;
-  const {key,wish}=pending;
-  if(save.keys.includes(key)){byId('giftMessage').textContent='已拥有这张卡';return;}
-  const base=loadPerson(key),person=applyWish(base,wish);
-  save.keys.push(key);
-  if(wish&&wish!==base.wishId)save.cardWishes[key]=wish;
-  (save.gifted??=[]).push(key);
-  today.count++;save.trophy.n.gifts=(save.trophy.n.gifts??0)+1;addCharge([person.tier]);
-  storeSave();counters();
+  counters();
   dialog.close();
-  // the card arrives with the same rarity ceremony as a pack, minus the tearing; its exp flies in once the player is home
-  revealQueue=[];renderPerson(loadCollectedPerson(key),'gift',true);
+  // A gift uses the rarity ceremony without tearing a pack.
+  revealQueue=[];renderPerson(loadCollectedPerson(ticket.key),'gift',true);
 }
 byId('giftButton').addEventListener('click',()=>{sfx('nav');openGift();});
 dialog.addEventListener('click',event=>{
@@ -14284,7 +14380,7 @@ byId('trophyButton').addEventListener('click',showTrophies);
 document.body.dataset.screen??=screen;
 trophyReady=true;
 checkTrophies(trophyFirstRun);
-if(!save.draws&&!save.keys.length&&pending&&pending.tier>0&&!packKind(save.currentPack).famous){pending=null;save.pending=null;createPending();}
+if(!save.draws&&!save.keys.length&&pending?.tier>0&&save.currentPack==='base:1'&&save.pending?.pack==='base:1'){pending=null;save.pending=null;}
 if(!save.sound){save.sound=true;storeSave();}
 document.addEventListener('keydown',event=>{if(event.key==='Tab')document.body.classList.add('kbd');});document.addEventListener('pointerdown',()=>document.body.classList.remove('kbd'));
 
