@@ -90,6 +90,14 @@ main { padding-block: 52px 40px; }
 .receipt-privacy { margin-top: 13px; font-size: .81rem; color: var(--muted); }
 .status[data-error] { border-color: var(--danger); color: var(--danger); background: #fff1ee; }
 .status { margin-top: 13px; border-left: 3px solid #397256; padding: 8px 10px; background: var(--mist); color: var(--forest); font-size: .87rem; }
+.delivery-case { display: grid; grid-template-columns: minmax(0, .46fr) minmax(0, 1fr); gap: 18px 28px; margin-top: 36px; padding: clamp(18px, 3.5vw, 30px); background: var(--white); border: 1px solid var(--edge); border-radius: 17px; }
+.delivery-case h2 { font-size: 1.39rem; line-height: 1.25; }
+.case-intro { margin-top: 7px; font-size: .85rem; color: var(--muted); }
+.case-dialogue { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.case-dialogue li { display: grid; grid-template-columns: 2.5em 1fr; gap: 8px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: var(--paper); font-size: .91rem; }
+.case-dialogue li:last-child { background: var(--mist); }
+.case-dialogue strong { color: var(--forest); font-size: .84rem; }
+.case-dialogue q { quotes: "“" "”"; }
 .faq { margin-top: 52px; padding-top: 25px; display: grid; grid-template-columns: minmax(150px, .46fr) minmax(0, 1fr); gap: 14px 28px; border-top: 1px solid var(--edge); }
 details { border-bottom: 1px solid var(--edge); }
 details summary { padding-block: 12px; min-height: 48px; font-weight: 660; cursor: pointer; }
@@ -99,7 +107,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
   main { padding-top: 24px; }
   .shell { width: calc(100% - 34px); }
   .header-inner { min-height: 62px; }
-  .product-grid, .faq { grid-template-columns: minmax(0, 1fr); }
+  .product-grid, .delivery-case, .faq { grid-template-columns: minmax(0, 1fr); }
   .product-ticket { padding: 28px; border-radius: 15px; }
   .price-strip { margin-top: 25px; padding-top: 16px; }
   .product-details { padding-top: 14px; }
@@ -178,6 +186,18 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
       <a class="track-link" id="track-order" href="https://bubbleapp.cn/shop/orders/" hidden>查看并保存本单进度</a>
     </section>
   </div>
+
+  <section class="delivery-case" aria-labelledby="case-title">
+    <div>
+      <h2 id="case-title">交付案例</h2>
+      <p class="case-intro">客户确认收到工作区邀请邮件。以下为脱敏对话节选。</p>
+    </div>
+    <ol class="case-dialogue" aria-label="交付对话节选">
+      <li><strong>客服</strong><q>邀请了</q></li>
+      <li><strong>客服</strong><q>你看一下有没有邮件</q></li>
+      <li><strong>客户</strong><q>收到了</q></li>
+    </ol>
+  </section>
 
   <section class="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">购买说明</h2>
