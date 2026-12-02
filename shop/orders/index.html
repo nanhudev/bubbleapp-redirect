@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://bubbleapp.cn/shop/support/contact-click.js; connect-src https://www.bubbleapp.cn; form-action 'none'; base-uri 'none'">
 <title>查询订单 · BubbleApp</title>
 <style>
 :root{color-scheme:light;font:16px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#102923;background:#f0f4f2}
@@ -14,10 +14,11 @@
 input,button{font:inherit;min-height:44px}input{width:100%;border:1px solid #819c92;border-radius:8px;padding:8px 12px}button{background:#0e3a31;color:white;border:0;border-radius:8px;padding:8px 16px;font-weight:650;cursor:pointer}button[disabled]{opacity:.65}a:focus-visible,input:focus,button:focus-visible{outline:3px solid #075949;outline-offset:3px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.subtle{background:#e4efe9;color:#0e3a31}.state{margin:12px 0 0}.error{color:#a33525}.id{font-family:ui-monospace,monospace;font-size:.87rem;overflow-wrap:anywhere}ol{list-style:none;margin:16px 0 0;padding:0}li{padding:9px 0 9px 24px;border-top:1px solid #cfddd7;color:#415c55;position:relative}li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:9px;border-radius:50%;border:1px solid #698a7e}li[aria-current="step"]{font-weight:750;color:#0e3a31}li[aria-current="step"]::before{background:#0e3a31}li[data-complete]::before{background:#bce8bf}.copy{margin-top:12px}.help{font-size:.88rem}
 </style>
+<script src="https://bubbleapp.cn/shop/support/contact-click.js" defer></script>
 </head>
 <body>
 <main>
-  <nav aria-label="商店" style="display:flex;gap:14px"><a href="https://bubbleapp.cn/">返回商品页</a><a href="/shop/support/">在线客服</a></nav>
+  <nav aria-label="商店" style="display:flex;gap:14px"><a href="https://bubbleapp.cn/">返回商品页</a><a href="/shop/support/" data-support-click="online">在线客服</a></nav>
   <h1>查询订单</h1>
   <p>打开保存的查单链接，或粘贴完整查询码。进度由工作人员更新。</p>
   <section class="card" aria-label="查询订单">

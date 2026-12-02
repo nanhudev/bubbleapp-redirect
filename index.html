@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://bubbleapp.cn/shop/chatgpt-business/">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; img-src blob: https://bubbleapp.cn/shop/support/wechat-customer-service.png https://bubbleapp.cn/shop/chatgpt-business/delivery-case.png; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://bubbleapp.cn/shop/support/contact-click.js; connect-src https://www.bubbleapp.cn; img-src blob: https://bubbleapp.cn/shop/support/wechat-customer-service.png https://bubbleapp.cn/shop/chatgpt-business/delivery-case.png; form-action 'none'; base-uri 'none'">
 <title>ChatGPT Business 月度席位 · BubbleApp 商品详情</title>
 <style>
 :root {
@@ -112,6 +112,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
   .faq { margin-top: 34px; }
 }
 </style>
+<script src="https://bubbleapp.cn/shop/support/contact-click.js" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -119,7 +120,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
     <a class="brand" href="https://bubbleapp.cn/"><span class="brand-mark" aria-hidden="true"></span>BubbleApp</a>
     <nav aria-label="商店" style="display:flex;gap:8px">
     <a class="preview-tag" href="https://bubbleapp.cn/shop/orders/">查询订单</a>
-    <a class="preview-tag" href="https://bubbleapp.cn/shop/support/">在线客服</a>
+    <a class="preview-tag" href="https://bubbleapp.cn/shop/support/" data-support-click="online">在线客服</a>
     </nav>
   </div>
 </header>
@@ -144,7 +145,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
           <img src="https://bubbleapp.cn/shop/support/wechat-customer-service.png" width="740" height="740" alt="BubbleApp 微信客服二维码">
           <div class="wechat-instructions">
             <p>微信扫一扫，或在手机上长按识别。先与客服确认开通和转账方式。</p>
-            <a href="https://bubbleapp.cn/shop/support/wechat-customer-service.png" target="_blank" rel="noopener">打开二维码大图</a>
+            <a href="https://bubbleapp.cn/shop/support/wechat-customer-service.png" target="_blank" rel="noopener" data-support-click="wechat">打开二维码大图</a>
           </div>
         </div>
         <button class="action" id="continue-application" type="button" aria-controls="application-panel" aria-expanded="false" disabled>我已添加客服，继续申请</button>

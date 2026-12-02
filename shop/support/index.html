@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/shop/support/support.css">
 <script src="/shop/support/common.js" defer></script>
 <script src="/shop/support/customer.js" defer></script>
+<script src="https://bubbleapp.cn/shop/support/contact-click.js" defer></script>
 </head>
 <body>
 <header><div class="wrap mast"><a class="brand" href="/">BubbleApp</a><nav aria-label="商店"><a href="/">商品页</a><a href="/shop/orders/">查询订单</a></nav></div></header>
@@ -18,14 +19,14 @@
   <div>
     <h2 id="wechat-title">微信客服</h2>
     <p class="hint">先扫码添加客服，确认开通和转账方式，再提交申请。</p>
-    <a href="/shop/support/wechat-customer-service.png" target="_blank" rel="noopener">打开二维码大图</a> · <a href="/#wechat-support">前往开通申请</a>
+    <a href="/shop/support/wechat-customer-service.png" target="_blank" rel="noopener" data-support-click="wechat">打开二维码大图</a> · <a href="/#wechat-support">前往开通申请</a>
   </div>
 </section>
 <div class="layout customer-layout">
 <section class="card" aria-label="客服会话">
   <div class="card-head"><strong>BubbleApp 客服</strong><span class="status" role="status" id="status">自动客服</span></div>
   <ul class="logs" id="messages" role="log" aria-label="客服消息"></ul>
-  <div class="quick-mobile"><button type="button" class="quick" data-quick="怎么查询订单？">查单</button><button type="button" class="quick" data-quick="质保多久？">质保</button><button type="button" class="secondary" data-handoff>转人工</button></div>
+  <div class="quick-mobile"><button type="button" class="quick" data-quick="怎么查询订单？">查单</button><button type="button" class="quick" data-quick="质保多久？">质保</button><button type="button" class="secondary" data-handoff data-support-click="human">转人工</button></div>
   <form class="compose" id="compose">
     <div class="send-row"><label><span class="visually-hidden">客服消息</span><textarea id="message" maxlength="600" rows="2" placeholder="说说你遇到的问题" required></textarea></label><button id="send" type="submit">发送</button><button id="new-chat" type="button" class="secondary" hidden>新会话</button></div>
     <p class="error" id="error" role="status"></p>
@@ -37,7 +38,7 @@
   <button type="button" class="quick" data-quick="怎么查询订单？">怎么查询订单？</button>
   <button type="button" class="quick" data-quick="怎么提交付款凭证？">怎么提交付款凭证？</button>
   <button type="button" class="quick" data-quick="质保多久？">质保多久？</button>
-  <button type="button" class="quick" data-handoff>转人工</button>
+  <button type="button" class="quick" data-handoff data-support-click="human">转人工</button>
 </aside>
 </div>
 </main>
