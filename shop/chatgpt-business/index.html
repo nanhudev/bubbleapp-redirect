@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://bubbleapp.cn/shop/chatgpt-business/">
-<meta name="description" content="BubbleApp 的 ChatGPT Business 月度工作区席位展示，¥70/月。人工核对后发出邀请，暂未开放购买。">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; img-src blob:; form-action 'none'; base-uri 'none'">
 <title>ChatGPT Business 月度席位 · BubbleApp 商品详情</title>
 <style>
 :root {
@@ -19,6 +18,7 @@
   --forest: #0e3a31;
   --moss: #bce8bf;
   --mist: #e4efe9;
+  --danger: #a33525;
   --focus: #075949;
   font: 16px/1.65 "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
 }
@@ -27,6 +27,8 @@ body { margin: 0; min-width: 280px; background: var(--paper); color: var(--ink);
 h1, h2, p, dl, dd { margin: 0; }
 a { color: var(--forest); text-underline-offset: .19em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+button, input { font: inherit; }
+[hidden] { display: none !important; }
 .shell { width: min(1160px, calc(100% - 56px)); margin-inline: auto; }
 .site-header { border-bottom: 1px solid var(--edge); }
 .header-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -55,12 +57,26 @@ main { padding-block: 52px 40px; }
 .product-details dd { font-weight: 690; }
 .order { background: var(--white); border: 1px solid var(--edge); border-radius: 17px; padding: clamp(23px, 3.3vw, 37px); box-shadow: 0 12px 36px #173e3110; }
 .order h2, .faq h2 { font-size: 1.39rem; line-height: 1.25; letter-spacing: -.03em; }
-.order-intro { margin-top: 9px; margin-bottom: 25px; color: var(--muted); font-size: .93rem; }
-.order-summary div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 14px; border-top: 1px solid var(--edge); }
-.order-summary dt { font-size: .91rem; color: var(--muted); }
-.order-summary dd { text-align: right; font-weight: 700; }
-.order-summary .total { font-size: 1.27rem; }
-.order-note { margin-top: 14px; padding: 11px 13px; border-radius: 8px; background: var(--mist); color: var(--forest); font-size: .90rem; }
+.order-intro { margin-top: 8px; margin-bottom: 26px; color: var(--muted); font-size: .87rem; }
+.field { margin-bottom: 21px; }
+.field-label { display: block; font-weight: 710; font-size: .93rem; margin-bottom: 6px; }
+.email { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #819c92; border-radius: 8px; color: var(--ink); background: var(--white); }
+.email::placeholder { color: #607970; }
+.receipt { position: relative; display: grid; gap: 2px; min-height: 80px; width: 100%; align-content: center; padding: 12px 15px; border-radius: 8px; border: 1px dashed #77998c; background: #f4f8f6; cursor: pointer; }
+.receipt:hover { background: #edf5f0; }
+.receipt:focus-within { outline: 3px solid var(--focus); outline-offset: 4px; }
+.receipt input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.receipt strong { overflow-wrap: anywhere; font-size: .91rem; }
+.receipt span { font-size: .81rem; color: var(--muted); }
+.error { margin-top: 5px; color: var(--danger); font-size: .83rem; }
+.order-total { display: flex; justify-content: space-between; border-top: 1px solid var(--edge); padding-top: 13px; margin-bottom: 13px; font-size: .94rem; }
+.order-total strong { font-size: 1.16rem; line-height: 1.4; }
+.action { width: 100%; min-height: 49px; border: 1px solid var(--forest); border-radius: 9px; background: var(--forest); color: var(--white); font-weight: 720; cursor: pointer; }
+.action:hover { background: #174c40; }
+.action:disabled { opacity: .65; cursor: default; }
+.receipt-privacy { margin-top: 13px; font-size: .81rem; color: var(--muted); }
+.status[data-error] { border-color: var(--danger); color: var(--danger); background: #fff1ee; }
+.status { margin-top: 13px; border-left: 3px solid #397256; padding: 8px 10px; background: var(--mist); color: var(--forest); font-size: .87rem; }
 .faq { margin-top: 52px; padding-top: 25px; display: grid; grid-template-columns: minmax(150px, .46fr) minmax(0, 1fr); gap: 14px 28px; border-top: 1px solid var(--edge); }
 details { border-bottom: 1px solid var(--edge); }
 details summary { padding-block: 12px; min-height: 48px; font-weight: 660; cursor: pointer; }
@@ -82,7 +98,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="https://bubbleapp.cn/"><span class="brand-mark" aria-hidden="true"></span>BubbleApp</a>
-    <p class="preview-tag">购买暂未开放</p>
+    <p class="preview-tag">微信转账 · 人工核对</p>
   </div>
 </header>
 <main class="shell">
@@ -100,14 +116,28 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
     </div>
 
     <section class="order" aria-labelledby="order-title">
-      <h2 id="order-title">订阅信息</h2>
-      <p class="order-intro">这款商品暂未开放购买，请勿提前付款。</p>
-      <dl class="order-summary">
-        <div><dt>商品</dt><dd>1 个工作区席位</dd></div>
-        <div><dt>开通方式</dt><dd>人工核对后发送邮箱邀请</dd></div>
-        <div><dt>月度标价</dt><dd class="total">¥70.00</dd></div>
-      </dl>
-      <p class="order-note">开放购买后，按本页指引填写邮箱和提交微信支付凭证。</p>
+      <h2 id="order-title">填写开通信息</h2>
+      <p class="order-intro">请在与 BubbleApp 确认并完成微信转账后提交。网页不收款。</p>
+      <form id="order-form" method="dialog" novalidate>
+        <div class="field">
+          <label class="field-label" for="email">接收邀请的邮箱</label>
+          <input class="email" id="email" type="email" inputmode="email" spellcheck="false" autocomplete="off" maxlength="254" placeholder="name@example.com" aria-describedby="email-error" required>
+          <p class="error" id="email-error" hidden>请输入有效的邮箱地址。</p>
+        </div>
+        <div class="field">
+          <p class="field-label" id="receipt-label">微信转账截图</p>
+          <label class="receipt" for="image">
+            <strong id="receipt-name">选择截图</strong>
+            <span id="receipt-hint">PNG、JPG 或 WebP，最大 15 MB</span>
+            <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="receipt-label receipt-name" aria-describedby="receipt-hint receipt-error" required>
+          </label>
+          <p class="error" id="receipt-error" hidden></p>
+        </div>
+        <p class="order-total"><span>应付金额</span><strong>¥70.00</strong></p>
+        <button class="action" id="preview-submit" type="submit" disabled>提交购买凭证</button>
+        <p class="status" id="preview-status" role="status" hidden></p>
+        <p class="receipt-privacy">邮箱和截图仅用于核对订单、发送邀请及售后。请遮盖无关的账户资料。</p>
+      </form>
     </section>
   </div>
 
@@ -116,15 +146,153 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
     <div>
       <details>
         <summary>怎么接收邀请？</summary>
-        <p>工作人员确认订单后，会向你填写的邮箱发送工作区邀请。</p>
+        <p>工作人员核实到账后，会向你填写的邮箱发送工作区邀请。</p>
       </details>
       <details>
-        <summary>支付截图有什么用？</summary>
-        <p>截图用于辅助核对订单。工作人员核实到账后再发送邀请。</p>
+        <summary>上传截图后会开通吗？</summary>
+        <p>提交后显示订单号和待核对状态。以工作人员核实的微信到账结果为准。</p>
       </details>
     </div>
   </section>
 </main>
-<footer class="shell">BubbleApp 第三方商品展示</footer>
+<footer class="shell">BubbleApp 第三方商品</footer>
+<script>
+const form = document.querySelector('#order-form');
+const email = document.querySelector('#email');
+const image = document.querySelector('#image');
+const preview = document.querySelector('#preview-status');
+const receiptName = document.querySelector('#receipt-name');
+const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const maxBytes = 15 * 1024 * 1024;
+const receiptLimit = 256 * 1024;
+const submitButton = document.querySelector('#preview-submit');
+const endpoint = 'https://www.bubbleapp.cn/shop/api/order';
+
+function setError(input, error, message) {
+  error.hidden = !message;
+  if (message) {
+    error.textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+  } else {
+    input.removeAttribute('aria-invalid');
+  }
+}
+
+function checkReceipt() {
+  const file = image.files[0];
+  if (!file) return '请选择一张支付截图。';
+  if (!imageTypes.has(file.type)) return '请选择 PNG、JPG 或 WebP 图片。';
+  if (!file.size || file.size > maxBytes) return '请选择大小在 0 到 15 MB 之间的图片。';
+  return '';
+}
+
+const emailError = document.querySelector('#email-error');
+const receiptError = document.querySelector('#receipt-error');
+
+email.addEventListener('input', () => {
+  preview.hidden = true;
+  if (email.validity.valid) setError(email, emailError, '');
+});
+
+image.addEventListener('change', () => {
+  preview.hidden = true;
+  const issue = image.files.length ? checkReceipt() : '';
+  setError(image, receiptError, issue);
+  receiptName.textContent = image.files.length && !issue ? image.files[0].name : '选择截图';
+});
+
+async function openReceipt(file) {
+  if (typeof createImageBitmap === 'function') {
+    const bitmap = await createImageBitmap(file);
+    return { image: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return { image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+async function encodeReceipt(file) {
+  let bitmap;
+  try { bitmap = await openReceipt(file); }
+  catch { throw new Error('无法读取图片，请重新选择微信截图。'); }
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { alpha: false });
+    for (const [maxEdge, quality] of [[1800,.87],[1600,.78],[1360,.69],[1100,.64],[900,.59]]) {
+      const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap.image, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const data = dataUrl.split(',')[1];
+      if (data && data.length <= Math.floor(receiptLimit / 3) * 4) return data;
+    }
+  } finally { bitmap.close(); }
+  throw new Error('截图无法压缩到提交上限，请裁去无关区域后再试。');
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submitButton.disabled) return;
+  preview.hidden = true;
+  preview.removeAttribute('data-error');
+  const addressIssue = email.validity.valid ? '' : '请输入有效的邮箱地址。';
+  const imageIssue = checkReceipt();
+  setError(email, emailError, addressIssue);
+  setError(image, receiptError, imageIssue);
+  if (addressIssue || imageIssue) {
+    (addressIssue ? email : image).focus();
+    return;
+  }
+  const address = email.value.trim();
+  const file = image.files[0];
+  submitButton.disabled = true;
+  submitButton.textContent = '正在提交';
+  email.readOnly = true;
+  image.disabled = true;
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 20000);
+  try {
+    const receipt = await encodeReceipt(file);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: timeout.signal,
+      body: JSON.stringify({ email: address, receipt })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !/^BAP-[A-F0-9]{20}$/.test(result.orderId)) {
+      throw new Error(result.error || '暂时未收到提交结果，请稍后用同一张截图重试。');
+    }
+    form.reset();
+    receiptName.textContent = '选择截图';
+    preview.textContent = `订单号 ${result.orderId}。${result.status === "fulfilled" ? "此订单已处理。" : "凭证已收到，待人工核对到账。"}`;
+  } catch (error) {
+    preview.setAttribute('data-error', '');
+    preview.textContent = error.name === 'AbortError' || error instanceof TypeError
+      ? '没有收到提交结果，请稍后用同一张截图重试。' : error.message;
+  } finally {
+    clearTimeout(timer);
+    preview.hidden = false;
+    submitButton.disabled = false;
+    submitButton.textContent = '提交购买凭证';
+    email.readOnly = false;
+    image.disabled = false;
+  }
+});
+
+submitButton.disabled = false;
+</script>
 </body>
 </html>
