@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://bubbleapp.cn/shop/chatgpt-business/">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; img-src blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; img-src blob: https://bubbleapp.cn/shop/support/wechat-customer-service.png; form-action 'none'; base-uri 'none'">
 <title>ChatGPT Business 月度席位 · BubbleApp 商品详情</title>
 <style>
 :root {
@@ -58,6 +58,13 @@ main { padding-block: 52px 40px; }
 .order { background: var(--white); border: 1px solid var(--edge); border-radius: 17px; padding: clamp(23px, 3.3vw, 37px); box-shadow: 0 12px 36px #173e3110; }
 .order h2, .faq h2 { font-size: 1.39rem; line-height: 1.25; letter-spacing: -.03em; }
 .order-intro { margin-top: 8px; margin-bottom: 26px; color: var(--muted); font-size: .87rem; }
+.wechat-step { scroll-margin: 20px; }
+.wechat-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 15px 0 17px; padding: 10px; background: #f5f9f6; border: 1px solid var(--edge); border-radius: 10px; }
+.wechat-contact img { display: block; width: min(145px, 100%); height: auto; border-radius: 5px; }
+.wechat-instructions { flex: 1 1 12ch; color: var(--muted); font-size: .85rem; }
+.wechat-instructions p { margin-bottom: 6px; }
+.application-title { margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--edge); }
+.wechat-step .action { margin-bottom: 3px; }
 .field { margin-bottom: 21px; }
 .field-label { display: block; font-weight: 710; font-size: .93rem; margin-bottom: 6px; }
 .email { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #819c92; border-radius: 8px; color: var(--ink); background: var(--white); }
@@ -124,38 +131,51 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
       </dl>
     </div>
 
-    <section class="order" aria-labelledby="order-title">
-      <h2 id="order-title">填写开通信息</h2>
-      <p class="order-intro">请在与 BubbleApp 确认并完成微信转账后提交。网页不收款。</p>
-      <form id="order-form" method="dialog" novalidate>
-        <div class="field">
-          <label class="field-label" for="email">接收邀请的邮箱</label>
-          <input class="email" id="email" type="email" inputmode="email" spellcheck="false" autocomplete="off" maxlength="254" placeholder="name@example.com" aria-describedby="email-error" required>
-          <p class="error" id="email-error" hidden>请输入有效的邮箱地址。</p>
+    <section class="order" aria-labelledby="wechat-title">
+      <div class="wechat-step" id="wechat-support">
+        <h2 id="wechat-title">1. 添加微信客服</h2>
+        <div class="wechat-contact">
+          <img src="https://bubbleapp.cn/shop/support/wechat-customer-service.png" width="740" height="740" alt="BubbleApp 微信客服二维码">
+          <div class="wechat-instructions">
+            <p>微信扫一扫，或在手机上长按识别。先与客服确认开通和转账方式。</p>
+            <a href="https://bubbleapp.cn/shop/support/wechat-customer-service.png" target="_blank" rel="noopener">打开二维码大图</a>
+          </div>
         </div>
-        <div class="field">
-          <p class="field-label" id="receipt-label">微信转账截图</p>
-          <label class="receipt" for="image">
-            <strong id="receipt-name">选择截图</strong>
-            <span id="receipt-hint">PNG、JPG 或 WebP，最大 15 MB</span>
-            <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="receipt-label receipt-name" aria-describedby="receipt-hint receipt-error" required>
-          </label>
-          <p class="error" id="receipt-error" hidden></p>
-        </div>
-        <details class="purchase-terms" id="purchase-terms" open>
-          <summary>购买声明、桌面端与质保</summary>
-          <p>本商品为第三方提供的 ChatGPT Business 工作区席位。请先确认接收邀请的邮箱对应账号，已能在受支持的设备和地区登录 <a href="https://openai.com/chatgpt/desktop/" target="_blank" rel="noopener noreferrer">官方 ChatGPT 桌面版</a>，并完成官方要求的验证。接受邀请后，用同一账号登录并切换至 Business 工作区。</p>
-          <p>卖方已按约交付可用席位后，因买家账号自身的手机号验证问题，不另行提供退款。未按约交付、卖方原因导致席位不可用及依法应退的情况，按相应售后和法定权益处理。</p>
-          <p id="warranty-copy">自首次发出工作区邀请之日起 25 天内，质保仅覆盖卖方原因导致的邀请失效或席位被移除。请保留订单号并联系人工核对后处理。买家账号自身受限、主动退出工作区或超出订阅期的情况不在卖方席位质保范围内。</p>
-        </details>
-        <label class="terms-check"><input id="order-terms" type="checkbox" aria-describedby="terms-error" required>我已阅读购买声明和质保条件。</label>
-        <p class="error" id="terms-error" hidden></p>
-        <p class="order-total"><span>应付金额</span><strong>¥70.00</strong></p>
-        <button class="action" id="preview-submit" type="submit" disabled>提交购买凭证</button>
-        <p class="status" id="preview-status" role="status" hidden></p>
-        <a class="track-link" id="track-order" href="https://bubbleapp.cn/shop/orders/" hidden>查看并保存本单进度</a>
-        <p class="receipt-privacy">可在此浏览器恢复 2 天内的提交草稿。邮箱与截图用于人工核对、邀请及售后。请遮盖无关资料。</p>
-      </form>
+        <button class="action" id="continue-application" type="button" aria-controls="application-panel" aria-expanded="false" disabled>我已添加客服，继续申请</button>
+      </div>
+      <div id="application-panel" hidden>
+        <h2 class="application-title" id="order-title" tabindex="-1">2. 提交开通申请</h2>
+        <p class="order-intro">与客服确认并完成微信转账后，填写邮箱并上传付款截图。网页不收款。</p>
+        <form id="order-form" method="dialog" novalidate>
+          <div class="field">
+            <label class="field-label" for="email">接收邀请的邮箱</label>
+            <input class="email" id="email" type="email" inputmode="email" spellcheck="false" autocomplete="off" maxlength="254" placeholder="name@example.com" aria-describedby="email-error" required>
+            <p class="error" id="email-error" hidden>请输入有效的邮箱地址。</p>
+          </div>
+          <div class="field">
+            <p class="field-label" id="receipt-label">微信转账截图</p>
+            <label class="receipt" for="image">
+              <strong id="receipt-name">选择截图</strong>
+              <span id="receipt-hint">PNG、JPG 或 WebP，最大 15 MB</span>
+              <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="receipt-label receipt-name" aria-describedby="receipt-hint receipt-error" required>
+            </label>
+            <p class="error" id="receipt-error" hidden></p>
+          </div>
+          <details class="purchase-terms" id="purchase-terms" open>
+            <summary>购买声明、桌面端与质保</summary>
+            <p>本商品为第三方提供的 ChatGPT Business 工作区席位。请先确认接收邀请的邮箱对应账号，已能在受支持的设备和地区登录 <a href="https://openai.com/chatgpt/desktop/" target="_blank" rel="noopener noreferrer">官方 ChatGPT 桌面版</a>，并完成官方要求的验证。接受邀请后，用同一账号登录并切换至 Business 工作区。</p>
+            <p>卖方已按约交付可用席位后，因买家账号自身的手机号验证问题，不另行提供退款。未按约交付、卖方原因导致席位不可用及依法应退的情况，按相应售后和法定权益处理。</p>
+            <p id="warranty-copy">自首次发出工作区邀请之日起 25 天内，质保仅覆盖卖方原因导致的邀请失效或席位被移除。请保留订单号并联系人工核对后处理。买家账号自身受限、主动退出工作区或超出订阅期的情况不在卖方席位质保范围内。</p>
+          </details>
+          <label class="terms-check"><input id="order-terms" type="checkbox" aria-describedby="terms-error" required>我已阅读购买声明和质保条件。</label>
+          <p class="error" id="terms-error" hidden></p>
+          <p class="order-total"><span>应付金额</span><strong>¥70.00</strong></p>
+          <button class="action" id="preview-submit" type="submit" disabled>提交购买凭证</button>
+          <p class="receipt-privacy">可在此浏览器恢复 2 天内的提交草稿。邮箱与截图用于人工核对、邀请及售后。请遮盖无关资料。</p>
+        </form>
+      </div>
+      <p class="status" id="preview-status" role="status" hidden></p>
+      <a class="track-link" id="track-order" href="https://bubbleapp.cn/shop/orders/" hidden>查看并保存本单进度</a>
     </section>
   </div>
 
@@ -178,6 +198,26 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
 'use strict';
 
 const form = document.querySelector('#order-form');
+const applicationPanel = document.querySelector('#application-panel');
+const continueApplication = document.querySelector('#continue-application');
+const contactStepKey = 'bubbleapp-wechat-contact-v1';
+
+function openApplication() {
+  applicationPanel.hidden = false;
+  continueApplication.setAttribute('aria-expanded', 'true');
+  continueApplication.textContent = '前往开通申请';
+}
+
+continueApplication.disabled = false;
+continueApplication.addEventListener('click', () => {
+  try { sessionStorage.setItem(contactStepKey, 'confirmed'); } catch {}
+  openApplication();
+  document.querySelector('#order-title').focus();
+});
+try {
+  if (sessionStorage.getItem(contactStepKey) === 'confirmed') openApplication();
+} catch {}
+
 const email = document.querySelector('#email');
 const image = document.querySelector('#image');
 const terms = document.querySelector('#order-terms');
@@ -351,7 +391,7 @@ image.addEventListener('change', () => {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (submitButton.disabled) return;
+  if (applicationPanel.hidden || submitButton.disabled) return;
   resetMessages();
   const file = image.files[0];
   const addressIssue = email.validity.valid ? '' : '请输入有效的邮箱地址。';
@@ -414,6 +454,7 @@ async function recoverDraft() {
   try {
     const saved = await storedDraft('readonly');
     if (saved && Date.now() - saved.at < draftLifetime && /^[a-f0-9]{48}$/.test(saved.ticket || '')) {
+      openApplication();
       draft = saved;
       if (!email.value) email.value = draft.email;
       if (!image.files.length) receiptName.textContent = '已保存：' + draft.fileName;
