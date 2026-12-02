@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5ee">
+<title>在线客服 · BubbleApp</title>
+<link rel="stylesheet" href="/shop/support/support.css">
+<script src="/shop/support/common.js" defer></script>
+<script src="/shop/support/customer.js" defer></script>
+</head>
+<body>
+<header><div class="wrap mast"><a class="brand" href="/">BubbleApp</a><nav aria-label="商店"><a href="/">商品页</a><a href="/shop/orders/">查询订单</a></nav></div></header>
+<main class="wrap">
+<div class="heading"><h1>在线客服</h1><p>咨询 BubbleApp 商品、下单和售后。需要工作人员处理时，可以转人工。</p></div>
+<div class="layout customer-layout">
+<section class="card" aria-label="客服会话">
+  <div class="card-head"><strong>BubbleApp 客服</strong><span class="status" role="status" id="status">自动客服</span></div>
+  <ul class="logs" id="messages" role="log" aria-label="客服消息"></ul>
+  <div class="quick-mobile"><button type="button" class="quick" data-quick="怎么查询订单？">查单</button><button type="button" class="quick" data-quick="质保多久？">质保</button><button type="button" class="secondary" data-handoff>转人工</button></div>
+  <form class="compose" id="compose">
+    <div class="send-row"><label><span class="visually-hidden">客服消息</span><textarea id="message" maxlength="600" rows="2" placeholder="说说你遇到的问题" required></textarea></label><button id="send" type="submit">发送</button><button id="new-chat" type="button" class="secondary" hidden>新会话</button></div>
+    <p class="error" id="error" role="status"></p>
+    <p class="hint">请勿发密码、验证码、完整查单链接或付款截图。</p>
+  </form>
+</section>
+<aside class="card sidebar">
+  <h2>常见问题</h2>
+  <button type="button" class="quick" data-quick="怎么查询订单？">怎么查询订单？</button>
+  <button type="button" class="quick" data-quick="怎么提交付款凭证？">怎么提交付款凭证？</button>
+  <button type="button" class="quick" data-quick="质保多久？">质保多久？</button>
+  <button type="button" class="quick" data-handoff>转人工</button>
+</aside>
+</div>
+</main>
+</body>
+</html>

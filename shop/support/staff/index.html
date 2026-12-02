@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>客服工作台 · BubbleApp</title>
+<link rel="stylesheet" href="/shop/support/support.css">
+<script src="/shop/support/common.js" defer></script>
+<script src="/shop/support/staff.js" defer></script>
+</head>
+<body>
+<header><div class="wrap mast"><a class="brand" href="/">BubbleApp</a><nav><a href="/shop/support/">打开客户页面</a><button class="secondary" type="button" id="logout" hidden>锁定</button></nav></div></header>
+<main class="wrap">
+<div class="heading"><h1>客服工作台</h1><p>待接手的会话会显示在这里。接手后，自动客服会停止回复该会话。</p></div>
+<section class="card sidebar login" id="login-pane">
+  <form id="login"><label for="key">客服接手码</label><input id="key" type="password" required autocomplete="off" placeholder="输入接手码"><button type="submit">打开工作台</button><p class="error" id="login-error" role="status"></p></form>
+</section>
+<div id="workspace" class="layout staff-layout" hidden>
+  <aside class="card sidebar">
+    <h2>会话队列</h2>
+    <p class="hint" id="queue-label" role="status"></p>
+    <div class="queue" id="queue"></div>
+  </aside>
+  <section class="card" aria-label="当前会话">
+    <div class="card-head">
+      <div><strong>客户会话</strong><span class="status" id="status">自动客服</span></div>
+      <div class="staff-actions"><button type="button" id="take" hidden>接手</button><button type="button" class="secondary" id="close" hidden>结束会话</button></div>
+    </div>
+    <ul class="logs" id="messages" role="log" aria-label="会话消息"></ul>
+    <form class="compose" id="compose">
+      <div class="send-row"><label><span class="visually-hidden">人工回复</span><textarea id="message" maxlength="600" rows="2" required disabled placeholder="先接手，再回复"></textarea></label><button id="send" type="submit" disabled>回复</button></div>
+      <p class="error" id="error" role="status"></p>
+    </form>
+  </section>
+</div>
+</main>
+</body>
+</html>
