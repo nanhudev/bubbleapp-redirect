@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://bubbleapp.cn/shop/chatgpt-business/">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; img-src blob: https://bubbleapp.cn/shop/support/wechat-customer-service.png; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; img-src blob: https://bubbleapp.cn/shop/support/wechat-customer-service.png https://bubbleapp.cn/shop/chatgpt-business/delivery-case.png; form-action 'none'; base-uri 'none'">
 <title>ChatGPT Business 月度席位 · BubbleApp 商品详情</title>
 <style>
 :root {
@@ -93,11 +93,9 @@ main { padding-block: 52px 40px; }
 .delivery-case { display: grid; grid-template-columns: minmax(0, .46fr) minmax(0, 1fr); gap: 18px 28px; margin-top: 36px; padding: clamp(18px, 3.5vw, 30px); background: var(--white); border: 1px solid var(--edge); border-radius: 17px; }
 .delivery-case h2 { font-size: 1.39rem; line-height: 1.25; }
 .case-intro { margin-top: 7px; font-size: .85rem; color: var(--muted); }
-.case-dialogue { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.case-dialogue li { display: grid; grid-template-columns: 2.5em 1fr; gap: 8px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: var(--paper); font-size: .91rem; }
-.case-dialogue li:last-child { background: var(--mist); }
-.case-dialogue strong { color: var(--forest); font-size: .84rem; }
-.case-dialogue q { quotes: "“" "”"; }
+.case-capture { margin: 0; min-width: 0; }
+.case-capture img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 9px; }
+.case-capture figcaption { margin-top: 6px; text-align: right; font-size: .82rem; }
 .faq { margin-top: 52px; padding-top: 25px; display: grid; grid-template-columns: minmax(150px, .46fr) minmax(0, 1fr); gap: 14px 28px; border-top: 1px solid var(--edge); }
 details { border-bottom: 1px solid var(--edge); }
 details summary { padding-block: 12px; min-height: 48px; font-weight: 660; cursor: pointer; }
@@ -190,13 +188,12 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
   <section class="delivery-case" aria-labelledby="case-title">
     <div>
       <h2 id="case-title">交付案例</h2>
-      <p class="case-intro">客户确认收到工作区邀请邮件。以下为脱敏对话节选。</p>
+      <p class="case-intro">客户确认收到工作区邀请邮件。聊天截图已脱敏。</p>
     </div>
-    <ol class="case-dialogue" aria-label="交付对话节选">
-      <li><strong>客服</strong><q>邀请了</q></li>
-      <li><strong>客服</strong><q>你看一下有没有邮件</q></li>
-      <li><strong>客户</strong><q>收到了</q></li>
-    </ol>
+    <figure class="case-capture">
+      <img src="https://bubbleapp.cn/shop/chatgpt-business/delivery-case.png" width="984" height="332" alt="客服：邀请了。你看一下有没有邮件。客户：收到了。">
+      <figcaption><a href="https://bubbleapp.cn/shop/chatgpt-business/delivery-case.png" target="_blank" rel="noopener">放大脱敏截图</a></figcaption>
+    </figure>
   </section>
 
   <section class="faq" aria-labelledby="faq-title">
