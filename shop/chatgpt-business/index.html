@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://bubbleapp.cn/shop/chatgpt-business/">
+<meta name="description" content="BubbleApp 的 ChatGPT Business 月度工作区席位展示，¥70/月。人工核对后发出邀请，暂未开放购买。">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>ChatGPT Business 月度席位 · BubbleApp 商品详情</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f0f4f2;
+  --white: #fff;
+  --ink: #102923;
+  --muted: #415c55;
+  --edge: #cfddd7;
+  --forest: #0e3a31;
+  --moss: #bce8bf;
+  --mist: #e4efe9;
+  --focus: #075949;
+  font: 16px/1.65 "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; background: var(--paper); color: var(--ink); }
+h1, h2, p, dl, dd { margin: 0; }
+a { color: var(--forest); text-underline-offset: .19em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.shell { width: min(1160px, calc(100% - 56px)); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--edge); }
+.header-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: var(--ink); font-size: 1.125rem; font-weight: 750; text-decoration: none; }
+.brand-mark { position: relative; width: 27px; height: 24px; }
+.brand-mark::before, .brand-mark::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--forest); border-radius: 50%; }
+.brand-mark::before { left: 0; top: 4px; background: var(--moss); }
+.brand-mark::after { left: 9px; top: 0; }
+.preview-tag { color: var(--forest); background: var(--mist); border: 1px solid var(--edge); padding: 4px 12px; border-radius: 20px; font-size: .83rem; font-weight: 650; }
+main { padding-block: 52px 40px; }
+.product-grid { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(320px, .84fr); align-items: start; gap: clamp(22px, 4vw, 56px); }
+.product-ticket { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; background: var(--forest); color: #f4fff6; padding: clamp(28px, 5vw, 59px); }
+.product-ticket::before {
+  position: absolute; z-index: -1; content: ""; width: 80%; aspect-ratio: 1; top: -68%; right: -16%;
+  border: 1px solid #a5ddae53; border-radius: 50%;
+  box-shadow: 0 0 0 36px #b8e9c520, 0 0 0 74px #b8e9c517, 0 0 0 112px #b8e9c512;
+}
+.product-ticket h1 { font-size: clamp(2.35rem, 5.2vw, 4.45rem); font-weight: 740; letter-spacing: -.063em; line-height: 1.01; }
+.product-ticket h1 span { display: block; }
+.product-ticket .plan-name { margin-top: 14px; color: #d7eddf; font-size: clamp(1.06rem, 2vw, 1.32rem); letter-spacing: .06em; }
+.price-strip { position: relative; border-top: 1px dashed #83b2a1; margin-top: 33px; padding-top: 22px; display: flex; align-items: baseline; gap: 8px; }
+.price-strip strong { font-size: clamp(2.7rem, 5vw, 4.15rem); line-height: 1; letter-spacing: -.063em; font-weight: 710; color: var(--moss); }
+.price-strip small { color: #d7eddf; font-size: 1rem; }
+.product-details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 22px 4px 0; }
+.product-details dt { font-size: .83rem; color: var(--muted); }
+.product-details dd { font-weight: 690; }
+.order { background: var(--white); border: 1px solid var(--edge); border-radius: 17px; padding: clamp(23px, 3.3vw, 37px); box-shadow: 0 12px 36px #173e3110; }
+.order h2, .faq h2 { font-size: 1.39rem; line-height: 1.25; letter-spacing: -.03em; }
+.order-intro { margin-top: 9px; margin-bottom: 25px; color: var(--muted); font-size: .93rem; }
+.order-summary div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 14px; border-top: 1px solid var(--edge); }
+.order-summary dt { font-size: .91rem; color: var(--muted); }
+.order-summary dd { text-align: right; font-weight: 700; }
+.order-summary .total { font-size: 1.27rem; }
+.order-note { margin-top: 14px; padding: 11px 13px; border-radius: 8px; background: var(--mist); color: var(--forest); font-size: .90rem; }
+.faq { margin-top: 52px; padding-top: 25px; display: grid; grid-template-columns: minmax(150px, .46fr) minmax(0, 1fr); gap: 14px 28px; border-top: 1px solid var(--edge); }
+details { border-bottom: 1px solid var(--edge); }
+details summary { padding-block: 12px; min-height: 48px; font-weight: 660; cursor: pointer; }
+details p { padding-bottom: 15px; color: var(--muted); font-size: .91rem; }
+footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
+@media (max-width: 740px) {
+  main { padding-top: 24px; }
+  .shell { width: calc(100% - 34px); }
+  .header-inner { min-height: 62px; }
+  .product-grid, .faq { grid-template-columns: minmax(0, 1fr); }
+  .product-ticket { padding: 28px; border-radius: 15px; }
+  .price-strip { margin-top: 25px; padding-top: 16px; }
+  .product-details { padding-top: 14px; }
+  .faq { margin-top: 34px; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="https://bubbleapp.cn/"><span class="brand-mark" aria-hidden="true"></span>BubbleApp</a>
+    <p class="preview-tag">购买暂未开放</p>
+  </div>
+</header>
+<main class="shell">
+  <div class="product-grid">
+    <div>
+      <section class="product-ticket" aria-labelledby="product-title">
+        <h1 id="product-title"><span>ChatGPT</span><span>Business</span></h1>
+        <p class="plan-name">月度工作区席位</p>
+        <p class="price-strip"><strong>¥70</strong><small> / 月</small></p>
+      </section>
+      <dl class="product-details">
+        <div><dt>订阅周期</dt><dd>1 个月</dd></div>
+        <div><dt>邀请方式</dt><dd>发至填写的邮箱</dd></div>
+      </dl>
+    </div>
+
+    <section class="order" aria-labelledby="order-title">
+      <h2 id="order-title">订阅信息</h2>
+      <p class="order-intro">这款商品暂未开放购买，请勿提前付款。</p>
+      <dl class="order-summary">
+        <div><dt>商品</dt><dd>1 个工作区席位</dd></div>
+        <div><dt>开通方式</dt><dd>人工核对后发送邮箱邀请</dd></div>
+        <div><dt>月度标价</dt><dd class="total">¥70.00</dd></div>
+      </dl>
+      <p class="order-note">开放购买后，按本页指引填写邮箱和提交微信支付凭证。</p>
+    </section>
+  </div>
+
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">购买说明</h2>
+    <div>
+      <details>
+        <summary>怎么接收邀请？</summary>
+        <p>工作人员确认订单后，会向你填写的邮箱发送工作区邀请。</p>
+      </details>
+      <details>
+        <summary>支付截图有什么用？</summary>
+        <p>截图用于辅助核对订单。工作人员核实到账后再发送邀请。</p>
+      </details>
+    </div>
+  </section>
+</main>
+<footer class="shell">BubbleApp 第三方商品展示</footer>
+</body>
+</html>
