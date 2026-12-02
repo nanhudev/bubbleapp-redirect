@@ -69,6 +69,12 @@ main { padding-block: 52px 40px; }
 .receipt strong { overflow-wrap: anywhere; font-size: .91rem; }
 .receipt span { font-size: .81rem; color: var(--muted); }
 .error { margin-top: 5px; color: var(--danger); font-size: .83rem; }
+.purchase-terms { margin-bottom: 9px; border: 1px solid var(--edge); border-radius: 8px; padding-inline: 11px; }
+.purchase-terms summary { padding-block: 8px; min-height: 38px; font-size: .9rem; }
+.purchase-terms p { font-size: .82rem; padding-bottom: 11px; }
+.terms-check { display: flex; align-items: center; gap: 7px; min-height: 42px; font-size: .85rem; }
+.terms-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--forest); }
+.track-link { display: inline-block; min-height: 37px; padding-top: 8px; font-size: .89rem; font-weight: 700; }
 .order-total { display: flex; justify-content: space-between; border-top: 1px solid var(--edge); padding-top: 13px; margin-bottom: 13px; font-size: .94rem; }
 .order-total strong { font-size: 1.16rem; line-height: 1.4; }
 .action { width: 100%; min-height: 49px; border: 1px solid var(--forest); border-radius: 9px; background: var(--forest); color: var(--white); font-weight: 720; cursor: pointer; }
@@ -98,7 +104,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="https://bubbleapp.cn/"><span class="brand-mark" aria-hidden="true"></span>BubbleApp</a>
-    <p class="preview-tag">微信转账 · 人工核对</p>
+    <a class="preview-tag" href="https://bubbleapp.cn/shop/orders/">查询订单</a>
   </div>
 </header>
 <main class="shell">
@@ -133,10 +139,19 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
           </label>
           <p class="error" id="receipt-error" hidden></p>
         </div>
+        <details class="purchase-terms" id="purchase-terms" open>
+          <summary>购买声明、桌面端与质保</summary>
+          <p>本商品为第三方提供的 ChatGPT Business 工作区席位。请先确认接收邀请的邮箱对应账号，已能在受支持的设备和地区登录 <a href="https://openai.com/chatgpt/desktop/" target="_blank" rel="noopener noreferrer">官方 ChatGPT 桌面版</a>，并完成官方要求的验证。接受邀请后，用同一账号登录并切换至 Business 工作区。</p>
+          <p>卖方已按约交付可用席位后，因买家账号自身的手机号验证问题，不另行提供退款。未按约交付、卖方原因导致席位不可用及依法应退的情况，按相应售后和法定权益处理。</p>
+          <p id="warranty-copy">自首次发出工作区邀请之日起 25 天内，质保仅覆盖卖方原因导致的邀请失效或席位被移除。请保留订单号并联系人工核对后处理。买家账号自身受限、主动退出工作区或超出订阅期的情况不在卖方席位质保范围内。</p>
+        </details>
+        <label class="terms-check"><input id="order-terms" type="checkbox" aria-describedby="terms-error" required>我已阅读购买声明和质保条件。</label>
+        <p class="error" id="terms-error" hidden></p>
         <p class="order-total"><span>应付金额</span><strong>¥70.00</strong></p>
         <button class="action" id="preview-submit" type="submit" disabled>提交购买凭证</button>
         <p class="status" id="preview-status" role="status" hidden></p>
-        <p class="receipt-privacy">邮箱和截图仅用于核对订单、发送邀请及售后。请遮盖无关的账户资料。</p>
+        <a class="track-link" id="track-order" href="https://bubbleapp.cn/shop/orders/" hidden>查看并保存本单进度</a>
+        <p class="receipt-privacy">可在此浏览器恢复 2 天内的提交草稿。邮箱与截图用于人工核对、邀请及售后。请遮盖无关资料。</p>
       </form>
     </section>
   </div>
@@ -150,23 +165,60 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
       </details>
       <details>
         <summary>上传截图后会开通吗？</summary>
-        <p>提交后显示订单号和待核对状态。以工作人员核实的微信到账结果为准。</p>
+        <p>提交后请保存查单链接。工作人员核对微信到账后发送邀请，并在订单页更新进度。</p>
       </details>
     </div>
   </section>
 </main>
 <footer class="shell">BubbleApp 第三方商品</footer>
 <script>
+'use strict';
+
 const form = document.querySelector('#order-form');
 const email = document.querySelector('#email');
 const image = document.querySelector('#image');
+const terms = document.querySelector('#order-terms');
 const preview = document.querySelector('#preview-status');
 const receiptName = document.querySelector('#receipt-name');
+const submitButton = document.querySelector('#preview-submit');
+const emailError = document.querySelector('#email-error');
+const receiptError = document.querySelector('#receipt-error');
+const termsError = document.querySelector('#terms-error');
+const trackOrder = document.querySelector('#track-order');
+const endpoint = 'https://www.bubbleapp.cn/shop/api/order';
+const trackingUrl = 'https://bubbleapp.cn/shop/orders/';
 const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const maxBytes = 15 * 1024 * 1024;
 const receiptLimit = 256 * 1024;
-const submitButton = document.querySelector('#preview-submit');
-const endpoint = 'https://www.bubbleapp.cn/shop/api/order';
+const draftLifetime = 2 * 24 * 60 * 60 * 1000;
+const lastOrderKey = 'bubbleapp-last-order-v2';
+const trackingPattern = /^BAP-[A-F0-9]{20}\.[a-f0-9]{48}$/;
+
+let draft;
+let storage;
+try {
+  storage = new Promise((resolve, reject) => {
+    const request = indexedDB.open('bubbleapp-checkout', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('checkout');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }).catch(() => null);
+} catch {
+  storage = Promise.resolve(null);
+}
+
+async function storedDraft(mode, value) {
+  const db = await storage;
+  if (!db) return null;
+  return new Promise(resolve => {
+    const transaction = db.transaction('checkout', mode);
+    const store = transaction.objectStore('checkout');
+    const operation = mode === 'readonly' ? store.get('draft') :
+      value ? store.put(value, 'draft') : store.delete('draft');
+    transaction.oncomplete = () => resolve(mode === 'readonly' ? operation.result : true);
+    transaction.onabort = transaction.onerror = () => resolve(null);
+  }).catch(() => null);
+}
 
 function setError(input, error, message) {
   error.hidden = !message;
@@ -178,33 +230,25 @@ function setError(input, error, message) {
   }
 }
 
-function checkReceipt() {
-  const file = image.files[0];
-  if (!file) return '请选择一张支付截图。';
+function showStatus(message, error = false) {
+  preview.textContent = message;
+  preview.toggleAttribute('data-error', error);
+  preview.hidden = false;
+}
+
+function checkReceipt(file) {
+  if (!file) return draft?.receipt ? '' : '请选择一张微信转账截图。';
   if (!imageTypes.has(file.type)) return '请选择 PNG、JPG 或 WebP 图片。';
-  if (!file.size || file.size > maxBytes) return '请选择大小在 0 到 15 MB 之间的图片。';
+  if (!file.size || file.size > maxBytes) return '图片大小需大于 0 且不超过 15 MB。';
   return '';
 }
 
-const emailError = document.querySelector('#email-error');
-const receiptError = document.querySelector('#receipt-error');
-
-email.addEventListener('input', () => {
-  preview.hidden = true;
-  if (email.validity.valid) setError(email, emailError, '');
-});
-
-image.addEventListener('change', () => {
-  preview.hidden = true;
-  const issue = image.files.length ? checkReceipt() : '';
-  setError(image, receiptError, issue);
-  receiptName.textContent = image.files.length && !issue ? image.files[0].name : '选择截图';
-});
-
 async function openReceipt(file) {
   if (typeof createImageBitmap === 'function') {
-    const bitmap = await createImageBitmap(file);
-    return { image: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+    try {
+      const bitmap = await createImageBitmap(file);
+      return { image: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+    } catch {}
   }
   const url = URL.createObjectURL(file);
   try {
@@ -212,16 +256,14 @@ async function openReceipt(file) {
     image.src = url;
     await image.decode();
     return { image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(url) };
-  } catch (error) {
+  } catch {
     URL.revokeObjectURL(url);
-    throw error;
+    throw new Error('无法读取图片，请重新选择截图。');
   }
 }
 
 async function encodeReceipt(file) {
-  let bitmap;
-  try { bitmap = await openReceipt(file); }
-  catch { throw new Error('无法读取图片，请重新选择微信截图。'); }
+  const bitmap = await openReceipt(file);
   try {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { alpha: false });
@@ -232,67 +274,165 @@ async function encodeReceipt(file) {
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(bitmap.image, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
-      const data = dataUrl.split(',')[1];
+      const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
       if (data && data.length <= Math.floor(receiptLimit / 3) * 4) return data;
     }
   } finally { bitmap.close(); }
-  throw new Error('截图无法压缩到提交上限，请裁去无关区域后再试。');
+  throw new Error('截图过大，请裁去无关区域后再试。');
 }
+
+const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+const privateTicket = () => hex(crypto.getRandomValues(new Uint8Array(24)));
+async function orderIdFor(receipt) {
+  const bytes = Uint8Array.from(atob(receipt), char => char.charCodeAt(0));
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return 'BAP-' + hex(new Uint8Array(hash)).slice(0, 20).toUpperCase();
+}
+
+async function callOrder(payload, timeoutMs) {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), timeoutMs);
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: timeout.signal,
+      body: JSON.stringify(payload)
+    });
+    return { code: response.status, ...await response.json().catch(() => ({})) };
+  } catch {
+    return { code: 0 };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function submitWithRecovery(order) {
+  const lookup = () => callOrder({ action: 'lookup', orderId: order.id, ticket: order.ticket }, 7500);
+  const post = wait => callOrder({ action: 'submit', email: order.email, receipt: order.receipt, ticket: order.ticket }, wait);
+  const accepted = result => (result.code === 200 || result.code === 201) && result.orderId === order.id;
+  const definite = result => [400, 403, 409, 413, 415].includes(result.code) && result.error;
+  if (order.recover) {
+    const recovered = await lookup();
+    if (accepted(recovered)) return recovered;
+  }
+  let result = await post(17000);
+  if (accepted(result) || definite(result)) return result;
+  showStatus('正在查询是否已经收到凭证，请稍等。');
+  result = await lookup();
+  if (accepted(result)) return result;
+  result = await post(22000);
+  if (accepted(result) || definite(result)) return result;
+  return lookup();
+}
+
+function resetMessages() {
+  trackOrder.hidden = true;
+  preview.hidden = true;
+}
+
+email.addEventListener('input', () => {
+  resetMessages();
+  if (email.validity.valid) setError(email, emailError, '');
+});
+terms.addEventListener('change', () => { if (terms.checked) setError(terms, termsError, ''); });
+image.addEventListener('change', () => {
+  if (!image.files.length) return;
+  resetMessages();
+  const file = image.files[0];
+  setError(image, receiptError, checkReceipt(file));
+  receiptName.textContent = file.name;
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitButton.disabled) return;
-  preview.hidden = true;
-  preview.removeAttribute('data-error');
+  resetMessages();
+  const file = image.files[0];
   const addressIssue = email.validity.valid ? '' : '请输入有效的邮箱地址。';
-  const imageIssue = checkReceipt();
-  setError(email, emailError, addressIssue);
-  setError(image, receiptError, imageIssue);
-  if (addressIssue || imageIssue) {
-    (addressIssue ? email : image).focus();
+  const imageIssue = checkReceipt(file);
+  const termsIssue = terms.checked ? '' : '请先阅读并确认购买声明。';
+  setError(email,emailError,addressIssue);
+  setError(image,receiptError,imageIssue);
+  setError(terms,termsError,termsIssue);
+  if (addressIssue || imageIssue || termsIssue) {
+    (addressIssue ? email : imageIssue ? image : terms).focus();
     return;
   }
-  const address = email.value.trim();
-  const file = image.files[0];
   submitButton.disabled = true;
   submitButton.textContent = '正在提交';
   email.readOnly = true;
-  image.disabled = true;
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), 20000);
+  image.disabled = terms.disabled = true;
+  let cached = false;
   try {
-    const receipt = await encodeReceipt(file);
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'omit',
-      cache: 'no-store',
-      signal: timeout.signal,
-      body: JSON.stringify({ email: address, receipt })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !/^BAP-[A-F0-9]{20}$/.test(result.orderId)) {
-      throw new Error(result.error || '暂时未收到提交结果，请稍后用同一张截图重试。');
+    const address = email.value.trim();
+    const receipt = file ? await encodeReceipt(file) : draft.receipt;
+    const id = await orderIdFor(receipt);
+    const matchingDraft = draft?.id === id && draft.email === address;
+    draft = {
+      id, email: address, receipt, fileName: file?.name || draft.fileName,
+      ticket: matchingDraft ? draft.ticket : privateTicket(), at: Date.now(), recover: matchingDraft
+    };
+    cached = Boolean(await storedDraft('readwrite', draft));
+    const result = await submitWithRecovery(draft);
+    if (result.orderId !== draft.id || ![200,201].includes(result.code)) {
+      throw new Error(result.code === 404 || !result.error
+        ? (cached ? '暂未确认是否入库。凭证已保存在此浏览器，可重试或先查单，无需重新转账。'
+                  : '暂未确认是否入库。可留在当前页面重试，无需重新转账。')
+        : result.error);
     }
+    const trackingCode = draft.id + '.' + draft.ticket;
+    trackOrder.href = trackingUrl + '#' + trackingCode;
+    trackOrder.textContent = '查看并保存本单进度';
+    trackOrder.hidden = false;
+    try { localStorage.setItem(lastOrderKey, trackingCode); } catch {}
+    showStatus('已收到凭证。请保存查单链接，后续进度会在订单页更新。');
+    draft = null;
     form.reset();
     receiptName.textContent = '选择截图';
-    preview.textContent = `订单号 ${result.orderId}。${result.status === "fulfilled" ? "此订单已处理。" : "凭证已收到，待人工核对到账。"}`;
+    await storedDraft('readwrite', null);
   } catch (error) {
-    preview.setAttribute('data-error', '');
-    preview.textContent = error.name === 'AbortError' || error instanceof TypeError
-      ? '没有收到提交结果，请稍后用同一张截图重试。' : error.message;
+    showStatus(error.message || '暂时无法提交，请稍后重试。', true);
+    if (draft?.id && draft.ticket) {
+      trackOrder.href = trackingUrl + '#' + draft.id + '.' + draft.ticket;
+      trackOrder.hidden = false;
+    }
   } finally {
-    clearTimeout(timer);
-    preview.hidden = false;
     submitButton.disabled = false;
     submitButton.textContent = '提交购买凭证';
     email.readOnly = false;
-    image.disabled = false;
+    image.disabled = terms.disabled = false;
   }
 });
 
-submitButton.disabled = false;
+async function recoverDraft() {
+  try {
+    const saved = await storedDraft('readonly');
+    if (saved && Date.now() - saved.at < draftLifetime && /^[a-f0-9]{48}$/.test(saved.ticket || '')) {
+      draft = saved;
+      if (!email.value) email.value = draft.email;
+      if (!image.files.length) receiptName.textContent = '已保存：' + draft.fileName;
+      trackOrder.href = trackingUrl + '#' + draft.id + '.' + draft.ticket;
+      trackOrder.hidden = false;
+      showStatus('已恢复上次提交前的资料，可重试或先查单。');
+    } else {
+      if (saved) await storedDraft('readwrite', null);
+      try {
+        const previous = localStorage.getItem(lastOrderKey);
+        if (trackingPattern.test(previous || '')) {
+          trackOrder.href = trackingUrl + '#' + previous;
+          trackOrder.textContent = '查看上次订单';
+          trackOrder.hidden = false;
+        }
+      } catch {}
+    }
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+recoverDraft();
 </script>
 </body>
 </html>

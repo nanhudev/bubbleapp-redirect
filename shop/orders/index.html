@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://www.bubbleapp.cn; form-action 'none'; base-uri 'none'">
+<title>查询订单 · BubbleApp</title>
+<style>
+:root{color-scheme:light;font:16px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#102923;background:#f0f4f2}
+*{box-sizing:border-box}body{margin:0}main{width:min(560px,calc(100% - 32px));margin:36px auto}a{color:#0e3a31;text-underline-offset:3px}h1{margin:21px 0 7px;font-size:1.9rem}h2{font-size:1.14rem;margin:4px 0 12px}p{margin:0 0 18px;color:#415c55}
+.card{background:white;border:1px solid #cfddd7;border-radius:14px;padding:clamp(17px,4vw,28px);margin:16px 0;box-shadow:0 12px 30px #173e310b}label{display:block;font-weight:650;margin-bottom:6px}
+input,button{font:inherit;min-height:44px}input{width:100%;border:1px solid #819c92;border-radius:8px;padding:8px 12px}button{background:#0e3a31;color:white;border:0;border-radius:8px;padding:8px 16px;font-weight:650;cursor:pointer}button[disabled]{opacity:.65}a:focus-visible,input:focus,button:focus-visible{outline:3px solid #075949;outline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.subtle{background:#e4efe9;color:#0e3a31}.state{margin:12px 0 0}.error{color:#a33525}.id{font-family:ui-monospace,monospace;font-size:.87rem;overflow-wrap:anywhere}ol{list-style:none;margin:16px 0 0;padding:0}li{padding:9px 0 9px 24px;border-top:1px solid #cfddd7;color:#415c55;position:relative}li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:9px;border-radius:50%;border:1px solid #698a7e}li[aria-current="step"]{font-weight:750;color:#0e3a31}li[aria-current="step"]::before{background:#0e3a31}li[data-complete]::before{background:#bce8bf}.copy{margin-top:12px}.help{font-size:.88rem}
+</style>
+</head>
+<body>
+<main>
+  <a href="https://bubbleapp.cn/">返回商品页</a>
+  <h1>查询订单</h1>
+  <p>打开保存的查单链接，或粘贴完整查询码。进度由工作人员更新。</p>
+  <section class="card" aria-label="查询订单">
+    <form id="lookup" method="dialog">
+      <label for="code">查询码</label>
+      <input id="code" type="text" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="BAP-…">
+      <div class="actions">
+        <button id="search" type="submit">查询进度</button>
+        <button id="copy" class="subtle" type="button" hidden>复制查单链接</button>
+      </div>
+    </form>
+    <p id="message" class="state" role="status"></p>
+  </section>
+  <section class="card" id="progress" aria-labelledby="progress-title" hidden>
+    <h2 id="progress-title">订单进度</h2>
+    <p id="order-id" class="id"></p>
+    <p id="order-state"></p>
+    <ol>
+      <li data-stage="verifying_email">正在核验邮箱</li>
+      <li data-stage="inviting_workspace">正在发送工作区邀请</li>
+      <li data-stage="fulfilled">完成</li>
+    </ol>
+  </section>
+  <p class="help">查单链接只显示订单进度。请勿公开分享。</p>
+</main>
+<script>
+'use strict';
+const endpoint = 'https://www.bubbleapp.cn/shop/api/order';
+const states = [
+  ['pending_review','凭证已收到，等待人工处理。'],
+  ['verifying_email','正在核验邮箱。'],
+  ['inviting_workspace','正在发送工作区邀请，请留意邮箱。'],
+  ['fulfilled','完成。请使用接收邀请的邮箱登录并切换到 Business 工作区。']
+];
+const lookup = document.querySelector('#lookup');
+const code = document.querySelector('#code');
+const message = document.querySelector('#message');
+const search = document.querySelector('#search');
+const copy = document.querySelector('#copy');
+const progress = document.querySelector('#progress');
+const codePattern = /^(BAP-[A-F0-9]{20})\.([a-f0-9]{48})$/;
+let validatedLink = '';
+
+function queryCode() {
+  const value = code.value.trim();
+  if (codePattern.test(value)) return value;
+  try {
+    const url = new URL(value);
+    if (url.origin === location.origin && url.pathname === location.pathname) return url.hash.slice(1);
+  } catch {}
+  return '';
+}
+function updateProgress(order) {
+  const stages = states.map(([state]) => state);
+  const active = Math.max(0, stages.indexOf(order.status));
+  document.querySelector('#order-id').textContent = order.orderId;
+  document.querySelector('#order-state').textContent = states[active][1];
+  for (const element of progress.querySelectorAll('[data-stage]')) {
+    const step = stages.indexOf(element.dataset.stage);
+    element.toggleAttribute('data-complete', step < active);
+    if (step === active) element.setAttribute('aria-current', 'step');
+    else element.removeAttribute('aria-current');
+  }
+  progress.hidden = false;
+}
+
+lookup.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (search.disabled) return;
+  const parsed = codePattern.exec(queryCode());
+  message.classList.remove('error');
+  progress.hidden = copy.hidden = true;
+  validatedLink = '';
+  if (!parsed) {
+    message.textContent = '请打开原查单链接，或粘贴完整查询码。';
+    message.classList.add('error');
+    return;
+  }
+  code.value = parsed[0];
+  search.disabled = true;
+  message.textContent = '正在读取订单…';
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 12000);
+  try {
+    const response = await fetch(endpoint, {
+      method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      cache:'no-store', credentials:'omit', signal:timeout.signal,
+      body:JSON.stringify({action:'lookup',orderId:parsed[1],ticket:parsed[2]})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.orderId !== parsed[1]) throw new Error(result.error || '暂时无法读取订单，请稍后重试。');
+    updateProgress(result);
+    validatedLink = location.origin + location.pathname + '#' + parsed[0];
+    history.replaceState(null,'',validatedLink);
+    copy.hidden = false;
+    message.textContent = '已更新订单进度。';
+  } catch {
+    message.textContent = timeout.signal.aborted ? '查询超时，请稍后重试。' : '暂未查到订单。可检查查询码，或待提交成功后再试。';
+    message.classList.add('error');
+  } finally {
+    clearTimeout(timer);
+    search.disabled = false;
+  }
+});
+copy.addEventListener('click', async () => {
+  if (!validatedLink) return;
+  try {
+    await navigator.clipboard.writeText(validatedLink);
+    message.textContent = '查单链接已复制。';
+  } catch {
+    message.textContent = '可直接复制当前浏览器地址。';
+  }
+});
+const fragment = location.hash.slice(1);
+if (codePattern.test(fragment)) {
+  code.value = fragment;
+  lookup.requestSubmit();
+}
+</script>
+</body>
+</html>
