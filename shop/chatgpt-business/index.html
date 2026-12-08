@@ -58,10 +58,6 @@ main { padding-block: 52px 40px; }
 .order { background: var(--white); border: 1px solid var(--edge); border-radius: 17px; padding: clamp(23px, 3.3vw, 37px); box-shadow: 0 12px 36px #173e3110; }
 .order h2, .faq h2 { font-size: 1.39rem; line-height: 1.25; letter-spacing: -.03em; }
 .order-intro { margin-top: 8px; margin-bottom: 26px; color: var(--muted); font-size: .87rem; }
-.hosted-checkout { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--edge); }
-.hosted-checkout .order-intro { margin-bottom: 13px; }
-.hosted-checkout .action { display: flex; align-items: center; justify-content: center; padding: 9px 12px; text-align: center; text-decoration: none; }
-.hosted-checkout .track-link { min-height: 36px; }
 .wechat-step { scroll-margin: 20px; }
 .wechat-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 15px 0 17px; padding: 10px; background: #f5f9f6; border: 1px solid var(--edge); border-radius: 10px; }
 .wechat-contact img { display: block; width: min(145px, 100%); height: auto; border-radius: 5px; }
@@ -134,7 +130,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
       <section class="product-ticket" aria-labelledby="product-title">
         <h1 id="product-title"><span>ChatGPT</span><span>Business</span></h1>
         <p class="plan-name">月度工作区席位</p>
-        <p class="price-strip"><strong>¥75</strong><small> / 月 · 微信人工办理</small></p>
+        <p class="price-strip"><strong>¥75</strong><small> / 月</small></p>
       </section>
       <dl class="product-details">
         <div><dt>订阅周期</dt><dd>1 个月</dd></div>
@@ -142,13 +138,7 @@ footer { padding-block: 13px 24px; color: var(--muted); font-size: .82rem; }
       </dl>
     </div>
 
-    <section class="order" aria-label="购买方式">
-      <section class="hosted-checkout" aria-labelledby="hosted-checkout-title">
-        <h2 id="hosted-checkout-title">在线购买，自动发货</h2>
-        <p class="order-intro">在 BubbleApp 激活店付款后，由平台自动交付。价格和支付手续费以激活店结算页为准。</p>
-        <a class="action" href="https://activate.bubbleapp.cn/products/upstream-1-27-1796018285892">前往激活店购买</a>
-        <a class="track-link" href="https://activate.bubbleapp.cn/guest/orders">查询激活店订单</a>
-      </section>
+    <section class="order" aria-labelledby="wechat-title">
       <div class="wechat-step" id="wechat-support">
         <h2 id="wechat-title">1. 添加微信客服</h2>
         <div class="wechat-contact">
